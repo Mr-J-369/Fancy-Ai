@@ -458,6 +458,9 @@ Java_com_mrj_fancyai_engine_LlamaRuntime_nativeOpen(
             const std::string kernel_cache = kernels_directory + "/llama-opencl";
             setenv("GGML_OPENCL_KERNEL_CACHE_DIR", kernel_cache.c_str(), 0);
             setenv("ADSP_LIBRARY_PATH", library_directory.c_str(), 0);
+            setenv("GGML_HEXAGON_MM_SELECT", "2", 0);
+            setenv("GGML_HEXAGON_FA_SELECT", "2", 0);
+            setenv("GGML_HEXAGON_OPLOWER", "0", 0);
             if (!power_mode.empty()) setenv("GGML_HEXAGON_POWER_MODE", power_mode.c_str(), 1);
             ggml_backend_load_all_from_path(library_directory.c_str());
             llama_backend_init();

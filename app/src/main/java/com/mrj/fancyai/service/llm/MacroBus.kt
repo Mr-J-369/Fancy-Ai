@@ -77,23 +77,6 @@ internal class MacroBus(
             lines.joinToString("\n")
     }
 
-    internal fun roleAnchor(): String {
-        val card = character ?: return ""
-        val charName = card.name.trim()
-        if (charName.isEmpty()) return ""
-        val userLabel = userName.ifBlank { "User" }
-        val details = buildList {
-            add("Reply solely as $charName (assistant) to $userLabel (user).")
-            card.userToCharacter.trim().takeIf(String::isNotEmpty)?.let {
-                add("$userLabel is ${text(it)} to $charName.")
-            }
-            card.characterToUser.trim().takeIf(String::isNotEmpty)?.let {
-                add("$charName is ${text(it)} to $userLabel.")
-            }
-        }
-        return "[Identity: ${details.joinToString(" ")}]"
-    }
-
     companion object {
         private val FIELD = Regex("\\{\\{([^{}]+)\\}\\}")
     }

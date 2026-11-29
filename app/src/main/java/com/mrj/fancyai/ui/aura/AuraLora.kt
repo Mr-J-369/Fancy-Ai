@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.content.edit
 import com.mrj.fancyai.sd.DIT_MODEL_ANIMA
+import com.mrj.fancyai.sd.DIT_MODEL_KREA2
 import com.mrj.fancyai.sd.DIT_MODEL_MOSS
 import com.mrj.fancyai.sd.DIT_MODEL_SD15
 import com.mrj.fancyai.sd.DIT_MODEL_SDXL
@@ -22,6 +23,7 @@ internal enum class AuraLoraFamily(val folder: String, val marker: String, val l
     ANIMA("anima", "ANIMA", "Anima"),
     Z_IMAGE("z_image", "Z_IMAGE", "Z-Image"),
     MOSS("moss", "MOSS", "MOSS"),
+    KREA2("krea2", "KREA2", "Krea2"),
 }
 
 internal data class AuraLora(
@@ -44,6 +46,7 @@ internal fun AuraModel.loraFamily(): AuraLoraFamily? {
             DIT_MODEL_ANIMA -> AuraLoraFamily.ANIMA
             DIT_MODEL_Z_IMAGE -> AuraLoraFamily.Z_IMAGE
             DIT_MODEL_MOSS -> AuraLoraFamily.MOSS
+            DIT_MODEL_KREA2 -> AuraLoraFamily.KREA2
             6, 1 -> AuraLoraFamily.FLUX
             else -> null
         }

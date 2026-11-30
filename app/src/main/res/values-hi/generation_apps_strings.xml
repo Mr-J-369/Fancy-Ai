@@ -369,6 +369,10 @@
     <string name="aura_converter_quant_f16">F16 (पूर्ण परिशुद्धता)</string>
     <string name="aura_converter_gguf_note">SD 1.5 या SDXL .safetensors → Adreno GPU (OpenCL) या CPU के लिए क्वांटाइज्ड GGUF</string>
     <string name="aura_converter_converting_gguf">GGUF में क्वांटाइज और कन्वर्ट किया जा रहा है (%1$s)…</string>
+    <string name="aura_converter_calibrating_imatrix">महत्व मैट्रिक्स को कैलिब्रेट किया जा रहा है…</string>
+    <string name="aura_converter_imatrix">Imatrix कैलिब्रेशन</string>
+    <string name="aura_converter_imatrix_note">पहले एक छोटा कैलिब्रेशन जनरेशन चलाता है, फिर इस चेकपॉइंट के वास्तविक एक्टिवेशन से वज़न का उपयोग करके क्वांटाइज करता है। धीमा: मॉडल को दो बार कन्वर्ट किया जाता है।</string>
+    <string name="aura_converter_imatrix_prompt">कैलिब्रेशन प्रॉम्प्ट</string>
     <string name="aura_conversion_log">परिवर्तन लॉग</string>
     <string name="aura_cancel_conversion">परिवर्तन रद्द करें</string>
     <string name="aura_converter_copying">चेकपॉइंट कॉपी हो रहा है…</string>

@@ -453,6 +453,11 @@
     <string name="aura_converter_quant_f16">F16 (Lossless half-precision)</string>
     <string name="aura_converter_gguf_note">SD 1.5 or SDXL .safetensors → Quantized GGUF for Snapdragon NPU (HTP), Adreno GPU (OpenCL), or CPU</string>
     <string name="aura_converter_converting_gguf">Quantizing and converting to GGUF (%1$s)…</string>
+    <string name="aura_converter_calibrating_imatrix">Calibrating importance matrix…</string>
+    <string name="aura_converter_imatrix">Imatrix calibration</string>
+    <string name="aura_converter_imatrix_note">Runs a short calibration generation first, then quantizes with weights from this checkpoint\u2019s real activations. Slower: the model is converted twice.</string>
+    <string name="aura_converter_imatrix_prompt">Calibration prompt</string>
+    <string name="aura_converter_imatrix_prompt_default" translatable="false">STOP! Use the prompt from the origonal checkpoint for better outcome</string>
     <string name="aura_conversion_log">Conversion log</string>
     <string name="aura_cancel_conversion">Cancel conversion</string>
     <string name="aura_converter_copying">Copying checkpoint…</string>

@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 
 /** Complete-operation JNI surface for the native DiT text/image pipeline. */
 object DitDiffusion {
-    const val ABI_VERSION = 18
+    const val ABI_VERSION = 20
 
     init {
         System.loadLibrary("fancy_dit_diffusion")
@@ -37,7 +37,13 @@ object DitDiffusion {
         vaePath: String?,
         outputPath: String,
         outputType: Int,
+        tensorTypeRules: String,
+        imatrixPath: String?,
     ): Boolean
+
+    external fun nativeImatrixStart(): Boolean
+
+    external fun nativeImatrixSave(outPath: String): Boolean
 
     external fun nativeUpscale(
         esrganPath: String,

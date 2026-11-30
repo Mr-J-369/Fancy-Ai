@@ -48,6 +48,15 @@ interface IImageService {
         IConvertCallback callback
     );
     int countTokens(String modelDir, String text);
+    void calibrateImatrix(
+        String modelDir,
+        int width,
+        int height,
+        int steps,
+        String prompt,
+        String outFile,
+        IConvertCallback callback
+    );
     void unloadModels();
     void kill();
 }

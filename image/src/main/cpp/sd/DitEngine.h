@@ -20,7 +20,7 @@
 extern "C" {
 #endif
 
-#define DIT_ENGINE_ABI_VERSION 18
+#define DIT_ENGINE_ABI_VERSION 20
 
 // Name of the single symbol the core resolves after dlopen.
 #define DIT_ENGINE_ENTRY_SYMBOL "dit_engine_get_api"
@@ -164,8 +164,22 @@ typedef struct {
 
   // Converts a model (e.g. safetensors to quantized GGUF) on-device.
   // output_type corresponds to sd_type_t (e.g. 2 for Q4_0, 8 for Q8_0).
+  // tensor_type_rules: optional "regex=ggml_type" overrides ("" when unused),
+  // e.g. "norm=f32,bias=f32,^(img_in|txt_in)\\.=f16".
+  // imatrix_path: optional imatrix file ("" when unused) applied to the quantizers.
   bool (*convert_model)(const char *input_path, const char *vae_path,
-                        const char *output_path, int output_type);
+                        const char *output_path, int output_type,
+                        const char *tensor_type_rules, const char *imatrix_path);
+
+  // Importance-matrix calibration for a subsequent convert_model() call in this
+  // process: imatrix_begin resets and enables activation collection (the
+  // collector hooks the backend eval callback, so it gathers stats during any
+  // generation). imatrix_end writes the collected stats to out_path and stops
+  // collection. Stats persist in memory until the process exits, so the
+  // follow-up convert_model() in the same process picks them up even with an
+  // empty imatrix_path; out_path exists for cross-process reuse.
+  bool (*imatrix_begin)(void);
+  bool (*imatrix_end)(const char *out_path);
 
   // Upscales an RGB8 image using an ESRGAN/RealESRGAN model.
   // out_rgb is allocated with malloc and owned by the caller (or freed with free_image).

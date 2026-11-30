@@ -360,6 +360,10 @@
     <string name="aura_converter_quant_f16">F16 (Presisi tanpa penurunan kualitas)</string>
     <string name="aura_converter_gguf_note">SD 1.5 atau SDXL .safetensors → GGUF terkuantisasi untuk Adreno GPU (OpenCL) atau CPU</string>
     <string name="aura_converter_converting_gguf">Menguantisasi dan mengonversi ke GGUF (%1$s)…</string>
+    <string name="aura_converter_calibrating_imatrix">Mengkalibrasi matriks kepentingan…</string>
+    <string name="aura_converter_imatrix">Kalibrasi Imatrix</string>
+    <string name="aura_converter_imatrix_note">Menjalankan generasi kalibrasi singkat terlebih dahulu, lalu menguantisasi dengan bobot dari aktivasi nyata checkpoint ini. Lebih lambat: model dikonversi dua kali.</string>
+    <string name="aura_converter_imatrix_prompt">Prompt kalibrasi</string>
     <string name="aura_conversion_log">Log konversi</string>
     <string name="aura_cancel_conversion">Batalkan konversi</string>
     <string name="aura_converter_copying">Menyalin checkpoint…</string>

@@ -181,6 +181,39 @@ class ImageService : Service() {
             return SdModel.countTokens(model, text.orEmpty())
         }
 
+        override fun calibrateImatrix(
+            modelDir: String?,
+            width: Int,
+            height: Int,
+            steps: Int,
+            prompt: String?,
+            outFile: String?,
+            callback: IConvertCallback?,
+        ) {
+            callback ?: return
+            launchForegroundOperation(
+                operation = "imatrix calibration steps=$steps ${width}x$height",
+                notificationText = getString(R.string.aura_converter_calibrating_imatrix),
+                busyMessage = "Image operation is already running.",
+                onFailureDeliver = { err -> callback.onError(err) },
+                onSuccessDeliver = { callback.onComplete(outFile ?: "") },
+                run = {
+                    calibrateImatrix(
+                        modelDir = requireNotNull(modelDir),
+                        width = width,
+                        height = height,
+                        steps = steps,
+                        prompt = requireNotNull(prompt),
+                        outFile = requireNotNull(outFile),
+                        onProgress = { percent ->
+                            runCatching { callback.onProgress(percent.coerceIn(0, 100), null) }
+                        },
+                    )
+                    false
+                },
+            )
+        }
+
         override fun unloadModels() {
             synchronized(this@ImageService) {
                 runBlocking { generation?.join() }

@@ -55,6 +55,8 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
         private set
     var importFamily by mutableStateOf(AuraImportFamily.SD15)
     var ggufQuant by mutableStateOf(GgufQuant.Q8_0)
+    var useImatrix by mutableStateOf(false)
+    var calibrationPrompt by mutableStateOf(app.getString(R.string.aura_converter_imatrix_prompt_default))
     var loras by mutableStateOf<List<AuraLora>>(emptyList())
         private set
     var operation by mutableStateOf<String?>(null)
@@ -408,34 +410,117 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
             val baseName = name.removeSuffix(".safetensors").removeSuffix(".ckpt")
             val folderName = "$baseName-${quant.label}"
             val modelsRoot = File(app.filesDir, "sd_models").apply { mkdirs() }
-            var destDir = File(modelsRoot, folderName)
-            var n = 2
-            while (destDir.exists()) {
-                destDir = File(modelsRoot, "$folderName-$n")
-                n++
-            }
-            destDir.mkdirs()
-            val destFile = File(destDir, "model.gguf")
 
-            onLine(app.getString(R.string.aura_converter_converting_gguf, quant.label))
-
-            val success = DitDiffusion.nativeConvert(
-                inputPath = inputFile.absolutePath,
-                vaePath = null,
-                outputPath = destFile.absolutePath,
-                outputType = quant.typeId,
-            )
-            if (!success || !destFile.exists() || destFile.length() == 0L) {
-                destDir.deleteRecursively()
-                val err = DitDiffusion.nativeLastError().ifEmpty { "GGUF conversion failed" }
-                throw IOException(err)
+            var imatrixFile: File? = null
+            var calDir: File? = null
+            if (useImatrix && quant != GgufQuant.F16) {
+                calDir = File(modelsRoot, "$folderName-cal").apply { deleteRecursively(); mkdirs() }
+                try {
+                    onLine(app.getString(R.string.aura_converter_converting_gguf, quant.label))
+                    convertGguf(inputFile, calDir, quant, imatrixPath = null, onLine = onLine)
+                    onLine(app.getString(R.string.aura_converter_calibrating_imatrix))
+                    imatrixFile = File(app.filesDir, "gguf_imatrix_${UUID.randomUUID()}")
+                    val side = if (importFamily == AuraImportFamily.SD15) 512 else 1024
+                    calibrateImatrix(calDir, imatrixFile, side, side, onLine)
+                    job.ensureActive()
+                } catch (failure: Throwable) {
+                    calDir.deleteRecursively()
+                    imatrixFile?.delete()
+                    throw failure
+                }
             }
 
-            importFamily.marker?.let { File(destDir, it).createNewFile() }
-            onLine("GGUF conversion complete: ${destFile.name} (${destFile.length() / (1024 * 1024)} MB)")
-            destDir
+            try {
+                var destDir = File(modelsRoot, folderName)
+                var n = 2
+                while (destDir.exists()) {
+                    destDir = File(modelsRoot, "$folderName-$n")
+                    n++
+                }
+                destDir.mkdirs()
+                onLine(app.getString(R.string.aura_converter_converting_gguf, quant.label))
+                convertGguf(inputFile, destDir, quant, imatrixFile?.absolutePath, onLine)
+                destDir
+            } finally {
+                calDir?.deleteRecursively()
+                imatrixFile?.delete()
+            }
         } finally {
             tempDir.deleteRecursively()
+        }
+    }
+
+    private suspend fun convertGguf(
+        inputFile: File,
+        destDir: File,
+        quant: GgufQuant,
+        imatrixPath: String?,
+        onLine: (String) -> Unit,
+    ) {
+        val destFile = File(destDir, "model.gguf")
+        val success = DitDiffusion.nativeConvert(
+            inputPath = inputFile.absolutePath,
+            vaePath = null,
+            outputPath = destFile.absolutePath,
+            outputType = quant.typeId,
+            tensorTypeRules = importFamily.ggufTensorRules,
+            imatrixPath = imatrixPath,
+        )
+        if (!success || !destFile.exists() || destFile.length() == 0L) {
+            destDir.deleteRecursively()
+            val err = DitDiffusion.nativeLastError().ifEmpty { "GGUF conversion failed" }
+            throw IOException(err)
+        }
+        importFamily.marker?.let { File(destDir, it).createNewFile() }
+        onLine("GGUF conversion complete: ${destFile.name} (${destFile.length() / (1024 * 1024)} MB)")
+    }
+
+    private suspend fun calibrateImatrix(
+        modelDir: File,
+        imatrixFile: File,
+        width: Int,
+        height: Int,
+        onLine: (String) -> Unit,
+    ) {
+        val job = currentCoroutineContext()
+        val baseProgress = progress ?: 0f
+        AuraImages.withBoundImageService(app, killOnCancel = true) { service ->
+            suspendCancellableCoroutine { continuation ->
+                val settled = AtomicBoolean()
+                val callback = object : IConvertCallback.Stub() {
+                    override fun onProgress(percent: Int, message: String?) {
+                        scope.launch {
+                            progress = baseProgress + (1f - baseProgress) * (percent.coerceIn(0, 100) / 100f) * 0.5f
+                        }
+                        if (!message.isNullOrBlank()) {
+                            onLine(message)
+                        }
+                    }
+
+                    override fun onComplete(outputDir: String?) {
+                        if (settled.compareAndSet(false, true)) {
+                            continuation.resume(Unit)
+                        }
+                    }
+
+                    override fun onError(detail: String?) {
+                        if (settled.compareAndSet(false, true)) {
+                            continuation.resumeWithException(
+                                IOException(detail.orEmpty().ifBlank { "Imatrix calibration failed." }),
+                            )
+                        }
+                    }
+                }
+                service.calibrateImatrix(
+                    modelDir.path,
+                    width,
+                    height,
+                    IMATRIX_CALIBRATION_STEPS,
+                    calibrationPrompt,
+                    imatrixFile.absolutePath,
+                    callback,
+                )
+            }
         }
     }
 
@@ -482,6 +567,8 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
     }
 
     companion object {
+        private const val IMATRIX_CALIBRATION_STEPS = 4
+
         fun supportedFamilies(target: ConverterTarget): List<AuraImportFamily> = when (target) {
             ConverterTarget.GGUF -> AuraImportFamily.entries.filter { it.marker != null }
             ConverterTarget.MNN, ConverterTarget.QNN -> listOf(AuraImportFamily.SD15, AuraImportFamily.SDXL)

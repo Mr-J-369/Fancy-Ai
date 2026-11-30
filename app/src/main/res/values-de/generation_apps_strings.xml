@@ -369,6 +369,10 @@
     <string name="aura_converter_quant_f16">F16 (Verlustfreie Präzision)</string>
     <string name="aura_converter_gguf_note">SD 1.5 oder SDXL .safetensors → Quantisierter GGUF für Adreno GPU (OpenCL) oder CPU</string>
     <string name="aura_converter_converting_gguf">Quantisierung und Konvertierung nach GGUF (%1$s)…</string>
+    <string name="aura_converter_calibrating_imatrix">Wichtigkeitsmatrix wird kalibriert…</string>
+    <string name="aura_converter_imatrix">Imatrix-Kalibrierung</string>
+    <string name="aura_converter_imatrix_note">Führt zuerst eine kurze Kalibrierungsgenerierung aus und quantisiert dann mit Gewichten aus den realen Aktivierungen dieses Checkpoints. Langsamer: Das Modell wird zweimal konvertiert.</string>
+    <string name="aura_converter_imatrix_prompt">Kalibrierungs-Prompt</string>
     <string name="aura_conversion_log">Konvertierungsprotokoll</string>
     <string name="aura_cancel_conversion">Konvertierung abbrechen</string>
     <string name="aura_converter_copying">Checkpoint wird kopiert…</string>

@@ -387,6 +387,10 @@
     <string name="aura_converter_quant_f16">F16 (Без потерь, FP16)</string>
     <string name="aura_converter_gguf_note">SD 1.5 или SDXL .safetensors → Квантованный GGUF для Adreno GPU (OpenCL) или CPU</string>
     <string name="aura_converter_converting_gguf">Квантование и конвертация в GGUF (%1$s)…</string>
+    <string name="aura_converter_calibrating_imatrix">Калибровка матрицы важности…</string>
+    <string name="aura_converter_imatrix">Калибровка Imatrix</string>
+    <string name="aura_converter_imatrix_note">Сначала запускает короткую генерацию калибровки, затем квантует с весами из реальных активаций этого чекпоинта. Медленнее: модель конвертируется дважды.</string>
+    <string name="aura_converter_imatrix_prompt">Промпт калибровки</string>
     <string name="aura_conversion_log">Журнал конвертации</string>
     <string name="aura_cancel_conversion">Отменить конвертацию</string>
     <string name="aura_converter_copying">Копирование чекпойнта…</string>

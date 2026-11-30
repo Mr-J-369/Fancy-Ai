@@ -378,6 +378,10 @@
     <string name="aura_converter_quant_f16">F16 (Précision sans perte)</string>
     <string name="aura_converter_gguf_note">SD 1.5 ou SDXL .safetensors → GGUF quantifié pour GPU Adreno (OpenCL) ou CPU</string>
     <string name="aura_converter_converting_gguf">Quantification et conversion vers GGUF (%1$s)…</string>
+    <string name="aura_converter_calibrating_imatrix">Calibrage de la matrice d’importance…</string>
+    <string name="aura_converter_imatrix">Calibrage Imatrix</string>
+    <string name="aura_converter_imatrix_note">Exécute d’abord une courte génération de calibrage, puis quantifie avec les poids issus des activations réelles de ce checkpoint. Plus lent : le modèle est converti deux fois.</string>
+    <string name="aura_converter_imatrix_prompt">Prompt de calibrage</string>
     <string name="aura_conversion_log">Journal de conversion</string>
     <string name="aura_cancel_conversion">Annuler la conversion</string>
     <string name="aura_converter_copying">Copie du checkpoint…</string>

@@ -49,6 +49,20 @@ internal enum class AuraImportFamily {
     UPSCALER,
     ;
 
+    // Per-family tensor type rules for on-device GGUF conversion ("regex=type" overrides,
+    // empty for families without a rule set). Same rules as the reference converter.
+    val ggufTensorRules: String
+        get() = when (this) {
+            FLUX_1 -> "norm=f32,bias=f32,scale=f32,^(img_in|txt_in|time_in|vector_in|guidance_in|final_layer)\\.=f16"
+            MOSS -> "norm=f32,bias=f32,scale=f32,^(video_embedder|text_embedder\\.proj|time_embedding|shared_block_modulation|video_head_modulation|final_linear_video)\\.=f16"
+            KREA2 -> "norm=f32,bias=f32,scale=f32,mod\\.lin=f32,last\\.modulation\\.lin=f32,^(first|last|tmlp|txtmlp|tproj|txtfusion\\.projector)\\.=f16"
+            KLEIN_4B, KLEIN_9B, KLEIN_3 -> "norm=f32,bias=f32,scale=f32,^(img_in|txt_in|time_in|vector_in|guidance_in|final_layer|double_stream_modulation_img|double_stream_modulation_txt|single_stream_modulation)\\.=f16"
+            ZIT -> "norm=f32,bias=f32,scale=f32,pad_token=f32,^cap_embedder\\.0\\.=f32,^(x_embedder|t_embedder|cap_embedder|final_layer|context_refiner|noise_refiner)\\.=f16"
+            QWEN_21 -> "norm=f32,bias=f32,scale=f32,^(img_in|txt_in|time_text_embed|modulation|proj_out|norm_out)\\.=f16"
+            ANIMA -> "norm=f32,bias=f32,scale=f32,^(net\\.)?(x_embedder|t_embedder|final_layer|llm_adapter\\.embed|llm_adapter\\.out_proj)\\.=f16"
+            SD15, SDXL, SDXL_MNN, SD15_MNN, SDXL_QNN, SD15_QNN, UPSCALER -> ""
+        }
+
     val marker: String?
         get() = when (this) {
             KLEIN_4B -> "KLEIN"

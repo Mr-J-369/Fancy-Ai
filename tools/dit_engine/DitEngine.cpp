@@ -20,6 +20,7 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "DitEngine", __VA_ARGS__)
 #include "src/stable-diffusion.cpp/ggml/include/ggml-backend.h"
 #include "src/stable-diffusion.cpp/include/stable-diffusion.h"
+#include "src/stable-diffusion.cpp/src/runtime/imatrix.h"
 
 namespace {
 
@@ -453,10 +454,32 @@ bool engine_has_device(const char *name) {
 }
 
 bool engine_convert_model(const char *input_path, const char *vae_path,
-                          const char *output_path, int output_type) {
+                          const char *output_path, int output_type,
+                          const char *tensor_type_rules, const char *imatrix_path) {
   if (!input_path || !output_path) return false;
+  if (imatrix_path && imatrix_path[0]) {
+    if (!load_imatrix(imatrix_path)) {
+      g_create_error = "failed to load imatrix file: " + std::string(imatrix_path);
+      return false;
+    }
+  }
   return convert(input_path, vae_path, output_path,
-                 static_cast<sd_type_t>(output_type), "", false);
+                 static_cast<sd_type_t>(output_type),
+                 tensor_type_rules ? tensor_type_rules : "", false);
+}
+
+bool engine_imatrix_begin(void) {
+  get_imatrix_collector().reset();
+  enable_imatrix_collection();
+  return true;
+}
+
+bool engine_imatrix_end(const char *out_path) {
+  disable_imatrix_collection();
+  if (out_path && out_path[0]) {
+    save_imatrix(out_path);
+  }
+  return true;
 }
 
 bool engine_upscale(const char *esrgan_path, const uint8_t *in_rgb, int in_width, int in_height,
@@ -528,6 +551,8 @@ const dit_engine_api g_api = {
     engine_set_preview_interval,
     engine_has_device,
     engine_convert_model,
+    engine_imatrix_begin,
+    engine_imatrix_end,
     engine_upscale,
 };
 

@@ -461,7 +461,7 @@ extern "C" {
 
 JNIEXPORT jint JNICALL
 Java_com_mrj_fancyai_sd_DitDiffusion_nativeAbiVersion(JNIEnv* /* env */, jobject /* thiz */) {
-    return 18;
+    return DIT_ENGINE_ABI_VERSION;
 }
 
 JNIEXPORT void JNICALL
@@ -1251,11 +1251,15 @@ Java_com_mrj_fancyai_sd_DitDiffusion_nativeConvert(
     jstring inputPathStr,
     jstring vaePathStr,
     jstring outputPathStr,
-    jint outputType) {
+    jint outputType,
+    jstring tensorTypeRulesStr,
+    jstring imatrixPathStr) {
     std::lock_guard<std::mutex> lock(gEngineMutex);
     const char* inputPath = inputPathStr ? env->GetStringUTFChars(inputPathStr, nullptr) : nullptr;
     const char* vaePath = vaePathStr ? env->GetStringUTFChars(vaePathStr, nullptr) : nullptr;
     const char* outputPath = outputPathStr ? env->GetStringUTFChars(outputPathStr, nullptr) : nullptr;
+    const char* tensorTypeRules = tensorTypeRulesStr ? env->GetStringUTFChars(tensorTypeRulesStr, nullptr) : nullptr;
+    const char* imatrixPath = imatrixPathStr ? env->GetStringUTFChars(imatrixPathStr, nullptr) : nullptr;
 
     bool cleanupHandle = false;
     void* handle = gEngineHandle;
@@ -1273,8 +1277,11 @@ Java_com_mrj_fancyai_sd_DitDiffusion_nativeConvert(
 
     bool success = false;
     if (api && api->convert_model && inputPath && outputPath) {
-        LOGI("Starting model conversion: %s -> %s (type=%d)", inputPath, outputPath, outputType);
-        success = api->convert_model(inputPath, vaePath, outputPath, outputType);
+        LOGI("Starting model conversion: %s -> %s (type=%d rules=%s imatrix=%s)",
+             inputPath, outputPath, outputType,
+             tensorTypeRules ? tensorTypeRules : "",
+             imatrixPath && imatrixPath[0] ? imatrixPath : "none");
+        success = api->convert_model(inputPath, vaePath, outputPath, outputType, tensorTypeRules, imatrixPath);
         LOGI("Model conversion finished: %d", success ? 1 : 0);
     } else {
         LOGE("Cannot convert model: api=%p convert_model=%p input=%p output=%p",
@@ -1287,6 +1294,80 @@ Java_com_mrj_fancyai_sd_DitDiffusion_nativeConvert(
     if (inputPath) env->ReleaseStringUTFChars(inputPathStr, inputPath);
     if (vaePath) env->ReleaseStringUTFChars(vaePathStr, vaePath);
     if (outputPath) env->ReleaseStringUTFChars(outputPathStr, outputPath);
+    if (tensorTypeRules) env->ReleaseStringUTFChars(tensorTypeRulesStr, tensorTypeRules);
+    if (imatrixPath) env->ReleaseStringUTFChars(imatrixPathStr, imatrixPath);
+    return success ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_mrj_fancyai_sd_DitDiffusion_nativeImatrixStart(
+    JNIEnv* env,
+    jobject /* thiz */) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    bool cleanupHandle = false;
+    void* handle = gEngineHandle;
+    const dit_engine_api* api = gEngineApi;
+    if (!api) {
+        handle = dlopen("libdit_engine.so", RTLD_NOW | RTLD_LOCAL);
+        if (handle) {
+            auto getApiFn = reinterpret_cast<dit_engine_get_api_fn>(dlsym(handle, DIT_ENGINE_ENTRY_SYMBOL));
+            if (getApiFn) {
+                api = getApiFn(DIT_ENGINE_ABI_VERSION);
+            }
+            cleanupHandle = true;
+        }
+    }
+    bool success = false;
+    if (api && api->imatrix_begin) {
+        success = api->imatrix_begin();
+    } else {
+        LOGE("Cannot start imatrix collection: api=%p imatrix_begin=%p",
+             api, api ? reinterpret_cast<void*>(api->imatrix_begin) : nullptr);
+        gLastError = "imatrix collection is not available in this engine build";
+    }
+    if (cleanupHandle && handle) {
+        dlclose(handle);
+    }
+    return success ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_mrj_fancyai_sd_DitDiffusion_nativeImatrixSave(
+    JNIEnv* env,
+    jobject /* thiz */,
+    jstring outPathStr) {
+    std::lock_guard<std::mutex> lock(gEngineMutex);
+    const char* outPath = outPathStr ? env->GetStringUTFChars(outPathStr, nullptr) : nullptr;
+
+    bool cleanupHandle = false;
+    void* handle = gEngineHandle;
+    const dit_engine_api* api = gEngineApi;
+    if (!api) {
+        handle = dlopen("libdit_engine.so", RTLD_NOW | RTLD_LOCAL);
+        if (handle) {
+            auto getApiFn = reinterpret_cast<dit_engine_get_api_fn>(dlsym(handle, DIT_ENGINE_ENTRY_SYMBOL));
+            if (getApiFn) {
+                api = getApiFn(DIT_ENGINE_ABI_VERSION);
+            }
+            cleanupHandle = true;
+        }
+    }
+
+    bool success = false;
+    if (api && api->imatrix_end) {
+        success = api->imatrix_end(outPath);
+        if (!success) {
+            gLastError = "failed to save imatrix file";
+        }
+    } else {
+        LOGE("Cannot save imatrix: api=%p imatrix_end=%p",
+             api, api ? reinterpret_cast<void*>(api->imatrix_end) : nullptr);
+        gLastError = "imatrix collection is not available in this engine build";
+    }
+    if (cleanupHandle && handle) {
+        dlclose(handle);
+    }
+    if (outPath) env->ReleaseStringUTFChars(outPathStr, outPath);
     return success ? JNI_TRUE : JNI_FALSE;
 }
 

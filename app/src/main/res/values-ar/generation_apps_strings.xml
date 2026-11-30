@@ -405,6 +405,10 @@
     <string name="aura_converter_quant_f16">F16 (دقة كاملة بدون ضغط)</string>
     <string name="aura_converter_gguf_note">تحويل .safetensors لـ SD 1.5 و SDXL إلى GGUF مكمم يعمل على معالج الرسوميات Adreno (OpenCL) أو المعالج</string>
     <string name="aura_converter_converting_gguf">جارٍ التكميم والتحويل إلى GGUF (%1$s)…</string>
+    <string name="aura_converter_calibrating_imatrix">جارٍ معايرة مصفوفة الأهمية…</string>
+    <string name="aura_converter_imatrix">معايرة Imatrix</string>
+    <string name="aura_converter_imatrix_note">يُجري توليد معايرة قصيراً أولاً، ثم يقوم بالتكميم باستخدام الأوزان المستخرجة من التنشيطات الحقيقية لنقطة الفحص هذه. أبطأ: يتم تحويل النموذج مرتين.</string>
+    <string name="aura_converter_imatrix_prompt">موجه المعايرة</string>
     <string name="aura_conversion_log">سجل التحويل</string>
     <string name="aura_cancel_conversion">إلغاء التحويل</string>
     <string name="aura_converter_copying">جارٍ نسخ ملف النموذج…</string>

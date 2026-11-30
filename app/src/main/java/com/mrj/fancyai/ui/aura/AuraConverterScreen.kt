@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import com.mrj.fancyai.R
 import com.mrj.fancyai.ui.kit.AppDialog
 import com.mrj.fancyai.ui.kit.AppHeader
+import com.mrj.fancyai.ui.kit.CompactSwitchRow
+import com.mrj.fancyai.ui.kit.PostInput
 import com.mrj.fancyai.ui.theme.Danger
 import com.mrj.fancyai.ui.theme.Ink
 import kotlinx.coroutines.delay
@@ -164,6 +166,15 @@ private fun ConverterSetupSection(
         },
     )
     if (converter.target == ConverterTarget.GGUF) {
+        if (converter.ggufQuant != GgufQuant.F16) {
+            ConverterImatrixSection(
+                useImatrix = converter.useImatrix,
+                prompt = converter.calibrationPrompt,
+                working = working,
+                onUseImatrixChange = { converter.useImatrix = it },
+                onPromptChange = { converter.calibrationPrompt = it },
+            )
+        }
         ConverterQuantSection(
             ggufQuant = converter.ggufQuant,
             working = working,
@@ -223,6 +234,34 @@ private fun ConverterTargetSection(
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ConverterImatrixSection(
+    useImatrix: Boolean,
+    prompt: String,
+    working: Boolean,
+    onUseImatrixChange: (Boolean) -> Unit,
+    onPromptChange: (String) -> Unit,
+) {
+    AuraSection(stringResource(R.string.aura_converter_imatrix)) {
+        CompactSwitchRow(
+            title = stringResource(R.string.aura_converter_imatrix),
+            summary = stringResource(R.string.aura_converter_imatrix_note),
+            checked = useImatrix,
+            onCheckedChange = onUseImatrixChange,
+            enabled = !working,
+        )
+        if (useImatrix) {
+            PostInput(
+                value = prompt,
+                onValueChange = onPromptChange,
+                label = stringResource(R.string.aura_converter_imatrix_prompt),
+                enabled = !working,
+                singleLine = true,
+            )
         }
     }
 }

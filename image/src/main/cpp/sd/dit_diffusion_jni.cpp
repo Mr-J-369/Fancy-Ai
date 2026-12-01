@@ -1281,7 +1281,17 @@ Java_com_mrj_fancyai_sd_DitDiffusion_nativeConvert(
              inputPath, outputPath, outputType,
              tensorTypeRules ? tensorTypeRules : "",
              imatrixPath && imatrixPath[0] ? imatrixPath : "none");
-        success = api->convert_model(inputPath, vaePath, outputPath, outputType, tensorTypeRules, imatrixPath);
+        try {
+            success = api->convert_model(inputPath, vaePath, outputPath, outputType, tensorTypeRules, imatrixPath);
+        } catch (const std::exception& e) {
+            gLastError = std::string("Model conversion failed: ") + e.what();
+            LOGE("%s", gLastError.c_str());
+            success = false;
+        } catch (...) {
+            gLastError = "Model conversion failed: unknown exception";
+            LOGE("%s", gLastError.c_str());
+            success = false;
+        }
         LOGI("Model conversion finished: %d", success ? 1 : 0);
     } else {
         LOGE("Cannot convert model: api=%p convert_model=%p input=%p output=%p",

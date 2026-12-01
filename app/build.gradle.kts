@@ -35,8 +35,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.mrj.fancyai.github"
         minSdk = 33
         targetSdk = 37
-        versionCode = 99
-        versionName = "4.79"
+        versionCode = 100
+        versionName = "4.80"
         ndk {
             abiFilters.add("arm64-v8a")
         }

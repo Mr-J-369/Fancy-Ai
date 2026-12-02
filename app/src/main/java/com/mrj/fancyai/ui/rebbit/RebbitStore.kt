@@ -115,17 +115,16 @@ internal suspend fun generateRebbitDraft(
         val settings = LlmSettingsStore.snapshot(app) ?: return@withContext null
         val target = normalizedCommunity(community.orEmpty())?.takeUnless { name -> disabledCommunities.any { it.equals(name, true) } }
             ?: enabledCommunities.randomOrNull()
-        val targetContext = target?.let { "Selected r/: $it. Write your post about this topic." }
-            ?: "Write a post for an appropriate r/ topic of your choice."
-        val bus = MacroBus(app, author, subreddit = target.orEmpty())
-        val lore = lorebookContext(app, author, targetContext)
-        // Posts are the character's own voice: no user relationship context and no recalled conversation memories.
+        val topic = target.orEmpty()
+        val bus = MacroBus(app, author, subreddit = topic)
+        val lore = lorebookContext(app, author, topic)
+        val memories = CharacterMemory(app, author.id).recall(topic, newConversation = false)
         val request = LlmRequest(
             config = settings.appSettings().sessionConfig(
                 systemInstruction = AssistantProtocol.systemInstruction(
                     settings.runtime,
                     bus,
-                    listOfNotNull(rebbitPrompt, lore, targetContext),
+                    listOfNotNull(rebbitPrompt, lore) + memories,
                 ),
             ),
             input = LlmInput(),

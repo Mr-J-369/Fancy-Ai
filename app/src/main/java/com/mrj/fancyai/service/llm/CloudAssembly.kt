@@ -25,22 +25,16 @@ internal object CloudAssembly {
             val system = systemInstruction(macros, if (includeIdentity) AssistantProtocol.identityContext(macros) else emptyList(), imageInstruction)
             AssistantTurn(systemInstruction = system, input = LlmInput(text = macros.text(triggerMessage), imagePath = imagePath), imageRequested = true)
         } else {
-            val system = systemInstruction(macros, listOf(savedPrompt?.instruction.orEmpty()) + instructions)
-            val facts = buildList {
-                if (includeIdentity) {
-                    addAll(AssistantProtocol.identityContext(macros))
-                }
-                addAll(context.asSequence().filter(String::isNotBlank).map(macros::text))
-            }
+            val system = systemInstruction(
+                macros,
+                listOf(savedPrompt?.instruction.orEmpty()) + instructions +
+                    (if (includeIdentity) AssistantProtocol.identityContext(macros) else emptyList()) +
+                    context + optionalContext,
+            )
             val action = message.takeIf(String::isNotBlank)?.let { "Current action:\n${macros.text(it)}" }.orEmpty()
-            val optional = optionalContext.asSequence().filter(String::isNotBlank).map(macros::text).toList()
             AssistantTurn(
                 systemInstruction = system,
-                input = LlmInput(
-                    text = if (facts.isEmpty()) action else "Current context:\n${facts.joinToString("\n\n")}\n\n$action",
-                    imagePath = imagePath,
-                    context = optional,
-                ),
+                input = LlmInput(text = action, imagePath = imagePath),
             )
         }
     }

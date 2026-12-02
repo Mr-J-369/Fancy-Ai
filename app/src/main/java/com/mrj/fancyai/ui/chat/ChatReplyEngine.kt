@@ -166,6 +166,7 @@ internal suspend fun ChatController.reply(
         val recentScene = if (imageInstruction != null) {
             recentSceneContext(prepared.turns, prepared.turns.lastIndex, macros, character.name, profile.name.ifBlank { "User" }, firstMessage)
         } else null
+        val base = input(prepared, prepared.turns.lastIndex, retrieve = true)
         val systemInstructions = if (imageInstruction != null) {
             AssistantProtocol.identityContext(macros) + listOfNotNull(scenarioContext, recentScene)
         } else {
@@ -174,13 +175,13 @@ internal suspend fun ChatController.reply(
                     AssistantProtocol.relationshipContext(macros),
                     scenarioContext,
                     character.systemPrompt.takeIf(String::isNotBlank),
-                )
+                    character.postHistoryInstructions.takeIf(String::isNotBlank)?.let { macros.text(it) },
+                ) + base.context.map(macros::text)
         }
         val systemText = AssistantProtocol.systemInstruction(settings.runtime, macros, systemInstructions, imageInstruction)
         val allowScenePrompt = (imageInstruction == null) && instruction.contains("scene_prompt", ignoreCase = true)
         var transcriptStart = prepared.transcriptStart.coerceIn(0, prepared.turns.lastIndex)
-        val (history, turn, base) = withContext(Dispatchers.IO) {
-            val base = input(prepared, prepared.turns.lastIndex, retrieve = true)
+        val (history, turn) = withContext(Dispatchers.IO) {
             val turn = if (imageInstruction != null) {
                 LlmInput(text = base.text, imagePath = base.imagePath, toolsJson = "")
             } else LlmInput(
@@ -189,7 +190,7 @@ internal suspend fun ChatController.reply(
                     macros.text(base.text),
                 ).joinToString("\n\n"),
                 imagePath = base.imagePath,
-                context = base.context.map(macros::text),
+                context = emptyList(),
                 toolsJson = "",
             )
             val examples = exampleExchanges(macros, profile.name.ifBlank { "User" }, character.name, character.exampleMessages)
@@ -305,7 +306,7 @@ internal suspend fun ChatController.reply(
                 val reasoning = if (settings.memory.preserveThinking) pastTurn.channels["reasoning"].orEmpty() else ""
                 val pastInput = when {
                     pastTurn.sentUser.isNotEmpty() -> LlmInput(text = pastTurn.sentUser)
-                    pastTurn.modelInput != null -> engineInput(pastTurn.modelInput)
+                    pastTurn.modelInput != null -> engineInput(pastTurn.modelInput).copy(context = emptyList())
                     else -> engineInput(input(prepared, index, retrieve = false))
                 }
                 LlmExchange(
@@ -314,14 +315,9 @@ internal suspend fun ChatController.reply(
                     reasoning = reasoning,
                 )
             }
-            Triple(if (imageInstruction != null) emptyList() else examples.drop(exampleStart) + history, turn, base)
+            Pair(if (imageInstruction != null) emptyList() else examples.drop(exampleStart) + history, turn)
         }
-        val engineTurn = engineInput(turn).let { sent ->
-            if (imageInstruction != null) sent
-            else character.postHistoryInstructions.takeIf(String::isNotBlank)?.let { trailer ->
-                sent.copy(text = sent.textWithContext() + "\n\n" + macros.text(trailer), context = emptyList())
-            } ?: sent
-        }
+        val engineTurn = engineInput(turn)
         current = current.copy(
             modelInput = base,
             imageRequested = imageInstruction != null,

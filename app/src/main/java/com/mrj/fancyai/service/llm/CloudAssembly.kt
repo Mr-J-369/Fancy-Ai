@@ -4,9 +4,11 @@ import com.mrj.fancyai.ui.settings.SystemPrompt
 
 /** Cloud turn assembly. Collects all optional context; CloudContextPolicy fits it to the known window. */
 internal object CloudAssembly {
-    fun systemInstruction(macros: MacroBus, instructions: List<String>, imageInstruction: String? = null): String =
-        (listOf(com.mrj.fancyai.ui.settings.readAssistantInstruction(macros.context)) + instructions + listOfNotNull(imageInstruction))
+    fun systemInstruction(macros: MacroBus, instructions: List<String>, imageInstruction: String? = null): String {
+        val body = (listOf(com.mrj.fancyai.ui.settings.readAssistantInstruction(macros.context)) + instructions + listOfNotNull(imageInstruction))
             .asSequence().filter(String::isNotBlank).joinToString("\n\n", transform = macros::text)
+        return if (body.isBlank()) "" else "${AssistantProtocol.systemAttribution(macros)}\n\n$body"
+    }
 
     fun compile(
         macros: MacroBus,

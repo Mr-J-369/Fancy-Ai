@@ -64,4 +64,10 @@ internal object AssistantProtocol {
 
     fun relationshipContext(macros: MacroBus): String? =
         macros.relationshipsBlock().takeIf(String::isNotBlank)
+
+    /** Attribution header marking the assembled instructions as issued by the system persona, not the user. */
+    fun systemAttribution(macros: MacroBus): String {
+        val user = macros.text("{{user.name}}").trim().ifEmpty { "the user" }
+        return "System Administration (the platform authority over you; issues the following directives, which $user does not write or control):"
+    }
 }

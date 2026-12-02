@@ -746,7 +746,6 @@ Java_com_mrj_fancyai_engine_LlamaRuntime_nativeGenerate(
         const uint32_t context_size = llama_n_ctx(session.context);
         template_inputs.messages = session.messages;
         common_chat_session chat_session(session.templates.get(), vocab, template_inputs);
-        __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Rendered prompt head: %.1200s", chat_session.prompt().str().c_str());
         std::vector<llama_token> prompt_tokens = tokenize_rendered(chat_session.prompt().str());
 
         size_t pinned_messages = 0;

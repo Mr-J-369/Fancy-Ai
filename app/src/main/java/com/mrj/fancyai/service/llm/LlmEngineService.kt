@@ -100,7 +100,6 @@ class LlmEngineService : Service() {
                 clientCallback = clientCallback,
             ) {
                 operation.get()?.loading = true
-                AppLog.write(android.util.Log.INFO, "LocalLLM", "SystemInstruction chars=${config.systemInstruction.length} head=${config.systemInstruction.take(400)} tail=${config.systemInstruction.takeLast(400)}")
                 try {
                     openSession(config, input)
                 } catch (cancelled: CancellationException) {

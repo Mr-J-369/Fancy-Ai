@@ -187,6 +187,8 @@
     <string name="memory_enabled_summary">Использовать общие воспоминания этого персонажа в беседах, группах, играх и социальных приложениях.</string>
     <string name="memory_autocollect">Автосбор</string>
     <string name="memory_autocollect_summary">Создавать воспоминания из завершённых бесед.</string>
+    <string name="memory_summarize">Суммировать воспоминания</string>
+    <string name="memory_summarizing">Суммирование %1$d из %2$d…</string>
     <string name="memory_empty">Для этого персонажа ещё нет сохранённых воспоминаний.</string>
     <string name="memory_recall_latest">Вспоминать последнее</string>
     <string name="memory_recall_latest_summary">Добавлять самое новое воспоминание в начале беседы.</string>

@@ -181,6 +181,8 @@
     <string name="memory_enabled_summary">Utilisez les souvenirs partagés de ce personnage dans les conversations, groupes, jeux et applications sociales.</string>
     <string name="memory_autocollect">Collecte automatique</string>
     <string name="memory_autocollect_summary">Crée des souvenirs à partir des conversations terminées.</string>
+    <string name="memory_summarize">Résumer les souvenirs</string>
+    <string name="memory_summarizing">Résumé en cours : %1$d sur %2$d…</string>
     <string name="memory_empty">Aucun souvenir enregistré pour ce personnage pour le moment.</string>
     <string name="memory_recall_latest">Rappeler le plus récent</string>
     <string name="memory_recall_latest_summary">Inclut le souvenir le plus récent au début d’une conversation.</string>

@@ -175,6 +175,8 @@
     <string name="memory_enabled_summary">Nutze die gemeinsamen Erinnerungen dieses Charakters in Gesprächen, Gruppen, Spielen und sozialen Apps.</string>
     <string name="memory_autocollect">Automatisch sammeln</string>
     <string name="memory_autocollect_summary">Erstellt Erinnerungen aus abgeschlossenen Gesprächen.</string>
+    <string name="memory_summarize">Erinnerungen zusammenfassen</string>
+    <string name="memory_summarizing">Fasse %1$d von %2$d zusammen…</string>
     <string name="memory_empty">Für diesen Charakter sind noch keine Erinnerungen gespeichert.</string>
     <string name="memory_recall_latest">Neueste Erinnerung abrufen</string>
     <string name="memory_recall_latest_summary">Bezieht die neueste Erinnerung zu Gesprächsbeginn ein.</string>

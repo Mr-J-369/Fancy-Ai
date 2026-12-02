@@ -192,6 +192,8 @@
     <string name="memory_enabled_summary">Use this character’s shared memories across conversations, groups, games, and social apps.</string>
     <string name="memory_autocollect">Auto collect</string>
     <string name="memory_autocollect_summary">Create memories from completed conversations.</string>
+    <string name="memory_summarize">Summarize memories</string>
+    <string name="memory_summarizing">Summarizing %1$d of %2$d…</string>
     <string name="memory_empty">No memories saved for this character yet.</string>
     <string name="memory_recall_latest">Recall latest</string>
     <string name="memory_recall_latest_summary">Include the newest memory when a conversation starts.</string>

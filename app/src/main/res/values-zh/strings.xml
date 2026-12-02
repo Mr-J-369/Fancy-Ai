@@ -169,6 +169,8 @@
     <string name="memory_enabled_summary">在对话、群组、游戏和社交应用中使用此角色的共享记忆。</string>
     <string name="memory_autocollect">自动收集</string>
     <string name="memory_autocollect_summary">从已完成的对话中创建记忆。</string>
+    <string name="memory_summarize">总结记忆</string>
+    <string name="memory_summarizing">正在总结第 %1$d 个，共 %2$d 个…</string>
     <string name="memory_empty">尚未为此角色保存记忆。</string>
     <string name="memory_recall_latest">检索最新记忆</string>
     <string name="memory_recall_latest_summary">对话开始时包含最新记忆。</string>

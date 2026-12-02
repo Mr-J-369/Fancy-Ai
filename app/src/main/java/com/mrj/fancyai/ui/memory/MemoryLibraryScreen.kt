@@ -68,8 +68,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mrj.fancyai.R
+import com.mrj.fancyai.service.llm.LlmEngineClient
 import com.mrj.fancyai.service.memory.CharacterMemory
 import com.mrj.fancyai.service.memory.MemoryRecord
+import com.mrj.fancyai.service.memory.MemorySummarizer
 import com.mrj.fancyai.ui.characters.CharacterCard
 import com.mrj.fancyai.ui.kit.AppDialog
 import com.mrj.fancyai.ui.kit.AppHeader
@@ -82,6 +84,8 @@ import com.mrj.fancyai.ui.theme.Ink
 import com.mrj.fancyai.ui.theme.SlateRaised
 import com.mrj.fancyai.ui.theme.TextMuted
 import com.mrj.fancyai.ui.theme.TextPrimary
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
@@ -196,6 +200,8 @@ private fun CharacterMemoryPage(character: CharacterCard, controller: MemoryCont
     var loading by remember { mutableStateOf(true) }
     var editing by remember { mutableStateOf<MemoryRecord?>(null) }
     var deleting by remember { mutableStateOf<MemoryRecord?>(null) }
+    var summarizeProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val scope = rememberCoroutineScope()
     var graph by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(character.id, revision, controller.revision) {
         loading = true
@@ -221,6 +227,41 @@ private fun CharacterMemoryPage(character: CharacterCard, controller: MemoryCont
                 autoCollect = it
                 controller.setAutoCollect(character.id, it)
             })
+            val summarizing = summarizeProgress != null
+            TextButton(enabled = !summarizing, onClick = {
+                scope.launch {
+                    val targets = records.filter { it.summary == it.rawText }
+                    if (targets.isEmpty()) return@launch
+                    var done = 0
+                    summarizeProgress = done to targets.size
+                    val client = LlmEngineClient(context)
+                    try {
+                        for (record in targets) {
+                            try {
+                                val summary = MemorySummarizer.summarize(context, client, character, record.rawText)
+                                if (!summary.isNullOrBlank()) {
+                                    store.save(record.copy(summary = summary))
+                                    revision++
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                // The record stays verbatim and the batch continues.
+                            }
+                            done++
+                            summarizeProgress = done to targets.size
+                            delay(500)
+                        }
+                    } finally {
+                        client.close()
+                        summarizeProgress = null
+                    }
+                }
+            }) { Text(stringResource(R.string.memory_summarize)) }
+            summarizeProgress?.let { (done, total) ->
+                Text(stringResource(R.string.memory_summarizing, done, total), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+            }
         }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         item {

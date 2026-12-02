@@ -175,6 +175,8 @@
     <string name="memory_enabled_summary">बातचीत, समूह, खेल और सोशल ऐप्स में इस पात्र की साझा यादें इस्तेमाल करें।</string>
     <string name="memory_autocollect">अपने आप इकट्ठा करें</string>
     <string name="memory_autocollect_summary">पूरी हुई बातचीत से यादें बनाएँ।</string>
+    <string name="memory_summarize">यादें सारांशित करें</string>
+    <string name="memory_summarizing">%2$d में से %1$d का सारांश बन रहा है…</string>
     <string name="memory_empty">इस पात्र की अभी कोई याद सहेजी नहीं गई।</string>
     <string name="memory_recall_latest">नवीनतम याद करें</string>
     <string name="memory_recall_latest_summary">बातचीत शुरू होने पर सबसे नई याद शामिल करें।</string>

@@ -120,23 +120,20 @@ internal suspend fun generateDareDraft(
 ): DareDraft {
     val startup = withContext(Dispatchers.IO) {
         val settings = LlmSettingsStore.snapshot(app) ?: return@withContext null
-        val targetContext = if (dareTitle.isNotBlank() && dareTitle != app.getString(R.string.dare_fallback_title)) {
-            "Dare: $dareTitle"
-        } else {
-            "Perform a dare."
-        }
+        val userDare = dareTitle.isNotBlank() && dareTitle != app.getString(R.string.dare_fallback_title)
+        val directive = if (userDare) "Dare: $dareTitle" else "Daily Dare: perform a dare of your choice."
         val bus = MacroBus(app, author)
-        val lore = lorebookContext(app, author, targetContext)
-        val memories = CharacterMemory(app, author.id).recall(targetContext, newConversation = false, excludePosts = true)
+        val lore = lorebookContext(app, author, directive)
+        // Posts are the character's own voice: no user relationship context and no recalled conversation memories.
         val request = LlmRequest(
             config = settings.appSettings().sessionConfig(
                 systemInstruction = AssistantProtocol.systemInstruction(
                     settings.runtime,
                     bus,
-                    listOfNotNull(dareInstruction, AssistantProtocol.relationshipContext(bus), lore) + memories,
+                    listOfNotNull(dareInstruction, lore, directive),
                 ),
             ),
-            input = LlmInput(text = targetContext),
+            input = LlmInput(),
             thinking = thinking,
         )
         Pair(request, bus)

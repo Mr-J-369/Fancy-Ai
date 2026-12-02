@@ -119,16 +119,16 @@ internal suspend fun generateRebbitDraft(
             ?: "Write a post for an appropriate r/ topic of your choice."
         val bus = MacroBus(app, author, subreddit = target.orEmpty())
         val lore = lorebookContext(app, author, targetContext)
-        val memories = CharacterMemory(app, author.id).recall(targetContext, newConversation = false, excludePosts = true)
+        // Posts are the character's own voice: no user relationship context and no recalled conversation memories.
         val request = LlmRequest(
             config = settings.appSettings().sessionConfig(
                 systemInstruction = AssistantProtocol.systemInstruction(
                     settings.runtime,
                     bus,
-                    listOfNotNull(rebbitPrompt, AssistantProtocol.relationshipContext(bus), lore) + memories,
+                    listOfNotNull(rebbitPrompt, lore, targetContext),
                 ),
             ),
-            input = LlmInput(text = targetContext),
+            input = LlmInput(),
             thinking = thinking,
         )
         Pair(request, target)

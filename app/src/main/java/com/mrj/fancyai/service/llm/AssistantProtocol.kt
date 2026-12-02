@@ -11,6 +11,8 @@ internal data class AssistantTurn(
 
 /** Runtime dispatch for turn assembly; each runtime owns its budget and input shape. */
 internal object AssistantProtocol {
+    /** The in-world authority that issues every directive; referencable in prompts as {{government}}. */
+    internal const val GOVERNMENT = "Government"
     fun systemInstruction(
         runtime: LlmRuntime,
         macros: MacroBus,
@@ -64,10 +66,4 @@ internal object AssistantProtocol {
 
     fun relationshipContext(macros: MacroBus): String? =
         macros.relationshipsBlock().takeIf(String::isNotBlank)
-
-    /** Attribution header marking the assembled instructions as issued by the system persona, not the user. */
-    fun systemAttribution(macros: MacroBus): String {
-        val user = macros.text("{{user.name}}").trim().ifEmpty { "the user" }
-        return "System Administration (the platform authority over you; issues the following directives, which $user does not write or control):"
-    }
 }

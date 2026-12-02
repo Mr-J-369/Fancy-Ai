@@ -138,16 +138,16 @@ internal suspend fun generateUstagramDraft(
             ?: "Write a post with an appropriate # of your choice."
         val bus = MacroBus(app, author, hashtag = targetTheme.orEmpty())
         val lore = lorebookContext(app, author, targetContext)
-        val memories = CharacterMemory(app, author.id).recall(targetContext, newConversation = false, excludePosts = true)
+        // Posts are the character's own voice: no user relationship context and no recalled conversation memories.
         val request = LlmRequest(
             config = settings.appSettings().sessionConfig(
                 systemInstruction = AssistantProtocol.systemInstruction(
                     settings.runtime,
                     bus,
-                    listOfNotNull(postPrompt, AssistantProtocol.relationshipContext(bus), lore) + memories,
+                    listOfNotNull(postPrompt, lore, targetContext),
                 ),
             ),
-            input = LlmInput(text = targetContext),
+            input = LlmInput(),
             thinking = thinking,
         )
         Pair(request, targetTheme)

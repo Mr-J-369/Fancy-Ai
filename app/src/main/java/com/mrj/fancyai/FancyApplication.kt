@@ -21,6 +21,7 @@ class FancyApplication : Application(), Configuration.Provider {
         if (getProcessName() != packageName) return
 
         CoroutineScope(Dispatchers.IO).launch {
+            com.mrj.fancyai.ui.characters.sweepOrphanCharacterData(this@FancyApplication)
             if (!File(filesDir, "qnn-packs").deleteRecursively()) {
                 AppLog.write(android.util.Log.WARN, "AuraConvert", "Could not remove old conversion debug packs")
             }

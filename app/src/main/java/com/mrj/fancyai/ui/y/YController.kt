@@ -118,6 +118,7 @@ internal class YController(
                 AutomaticSocialPosts.awaitManualTurn()
                 generationJob?.join()
                 replyJob?.join()
+                removed.forEach { deleteSocialPostMemories(app, DIRECTORY, it.id, it.characterId) }
                 withContext(Dispatchers.IO) {
                     val folder = File(app.filesDir, DIRECTORY)
                     deleteReferencedImages(app, folder)
@@ -125,7 +126,6 @@ internal class YController(
                     val preferences = app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                     preferences.edit { preferences.all.keys.filter { it.startsWith(KEY_COMMENT_DRAFT_PREFIX) }.forEach(::remove) }
                 }
-                removed.forEach { deleteSocialPostMemories(app, DIRECTORY, it.id, it.characterId) }
                 posts = emptyList()
                 commentCounts = emptyMap()
                 openThread = null
@@ -144,13 +144,13 @@ internal class YController(
                 AutomaticSocialPosts.awaitManualTurn()
                 generationJob?.join()
                 replyJob?.join()
+                deleteSocialPostMemories(app, DIRECTORY, post.id, post.characterId)
                 withContext(Dispatchers.IO) {
                     val folder = File(File(app.filesDir, DIRECTORY), post.id)
                     deleteReferencedImages(app, folder)
                     folder.deleteRecursively()
                     app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit { remove(KEY_COMMENT_DRAFT_PREFIX + post.id) }
                 }
-                deleteSocialPostMemories(app, DIRECTORY, post.id, post.characterId)
                 posts = posts.filterNot { it.id == post.id }
                 commentCounts -= post.id
                 if (openThread?.id == post.id) {
@@ -383,16 +383,16 @@ internal suspend fun generateYDraft(
             ?: throw MacroException(R.string.social_no_engine, "No engine selected")
         val bus = MacroBus(app, author)
         val lore = lorebookContext(app, author, bus.text("{{char}}"))
-        val memories = CharacterMemory(app, author.id).recall(postPrompt, newConversation = false, excludePosts = true)
+        // Posts are the character's own voice: no user relationship context and no recalled conversation memories.
         LlmRequest(
             config = settings.appSettings().sessionConfig(
                 systemInstruction = AssistantProtocol.systemInstruction(
                     settings.runtime,
                     bus,
-                    listOfNotNull(postPrompt, AssistantProtocol.relationshipContext(bus), lore) + memories,
+                    listOfNotNull(postPrompt, lore),
                 ),
             ),
-            input = LlmInput(text = bus.text("{{char}}")),
+            input = LlmInput(),
             thinking = thinking,
         )
     }

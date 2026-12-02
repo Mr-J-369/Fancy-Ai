@@ -39,6 +39,7 @@ internal class MacroBus(
                 "user.handle" -> profile?.handle.orEmpty()
                 "user.description" -> profile?.description.orEmpty()
                 "user.appearance" -> profile?.appearance.orEmpty()
+                "government" -> AssistantProtocol.GOVERNMENT
                 "r/", "r", "subreddit" -> subreddit.ifBlank { "a matching r/" }
                 "#" -> hashtag.ifBlank { "a matching #" }
                 else -> return@replace match.value

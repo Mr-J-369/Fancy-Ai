@@ -140,13 +140,6 @@ internal class RebbitController(
         disabledCommunities = if (enabled) disabledCommunities.filterNot { it.equals(community, true) }.toSet() else disabledCommunities + community
         saveCommunityState()
     }
-
-    fun removeCommunity(community: String) {
-        customCommunities = customCommunities.filterNot { it.equals(community, true) }
-        disabledCommunities += community
-        saveCommunityState()
-    }
-
     fun addComment(comment: SocialComment) {
         if (openThread?.id == comment.postId) {
             threadComments = threadComments + comment
@@ -157,35 +150,47 @@ internal class RebbitController(
     fun deletePosts(post: RebbitPost? = null) {
         if (busy) return
         sending = true
-        val removed = if (post == null) posts else listOf(post)
         scope.launch {
             try {
-                AutomaticSocialPosts.awaitManualTurn()
-                generationJob?.join()
-                withContext(Dispatchers.IO) {
-                    val folder = File(File(app.filesDir, REBBIT_DIRECTORY), post?.id.orEmpty())
-                    deleteReferencedImages(app, folder)
-                    folder.deleteRecursively()
-                    val preferences = app.getSharedPreferences("rebbit_settings", Context.MODE_PRIVATE)
-                    val draftKeys = if (post == null) {
-                        preferences.all.keys.filter { it.startsWith(KEY_COMMENT_DRAFT_PREFIX) }
-                    } else {
-                        listOf(KEY_COMMENT_DRAFT_PREFIX + post.id, KEY_COMMENT_DRAFT_PREFIX + post.id + "_parent")
-                    }
-                    preferences.edit { draftKeys.forEach(::remove) }
-                }
-                removed.forEach { deleteSocialPostMemories(app, REBBIT_DIRECTORY, it.id, it.characterId) }
-                posts = posts.filterNot { post == null || it.id == post.id }
-                commentCounts = commentCounts.filterKeys { post != null && it != post.id }
-                if (post == null || openThread?.id == post.id) {
-                    openThread = null
-                    threadComments = emptyList()
-                }
+                purgePosts(if (post == null) posts else listOf(post), post == null)
             } finally {
                 loadedRevision = null
                 sending = false
             }
         }
+    }
+
+    private suspend fun purgePosts(removed: List<RebbitPost>, bulk: Boolean) {
+        AutomaticSocialPosts.awaitManualTurn()
+        generationJob?.join()
+        removed.forEach { deleteSocialPostMemories(app, REBBIT_DIRECTORY, it.id, it.characterId) }
+        withContext(Dispatchers.IO) {
+            removed.forEach { post ->
+                val folder = File(File(app.filesDir, REBBIT_DIRECTORY), post.id)
+                deleteReferencedImages(app, folder)
+                folder.deleteRecursively()
+            }
+            val preferences = app.getSharedPreferences("rebbit_settings", Context.MODE_PRIVATE)
+            val draftKeys = if (bulk) {
+                preferences.all.keys.filter { it.startsWith(KEY_COMMENT_DRAFT_PREFIX) }
+            } else {
+                removed.flatMap { listOf(KEY_COMMENT_DRAFT_PREFIX + it.id, KEY_COMMENT_DRAFT_PREFIX + it.id + "_parent") }
+            }
+            preferences.edit { draftKeys.forEach(::remove) }
+        }
+        val ids = removed.map { it.id }.toSet()
+        posts = posts.filterNot { it.id in ids }
+        commentCounts = commentCounts.filterKeys { it !in ids }
+        if (openThread?.id in ids) {
+            openThread = null
+            threadComments = emptyList()
+        }
+    }
+
+    fun removeCommunity(community: String) {
+        customCommunities = customCommunities.filterNot { it.equals(community, true) }
+        disabledCommunities += community
+        saveCommunityState()
     }
 
     fun persistPost(draft: RebbitDraft) {

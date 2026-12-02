@@ -188,6 +188,7 @@ internal fun InstructionsScreen(onBack: () -> Unit) {
     var assistantInstruction by remember(context) { mutableStateOf(readAssistantInstruction(context)) }
     val preferences = remember(context) { context.getSharedPreferences("assistant_protocol", Context.MODE_PRIVATE) }
     val defaultImageInstruction = stringResource(R.string.instructions_requested_image_default)
+    val defaultAssistantInstruction = stringResource(R.string.instructions_assistant_default)
     val defaultImageTriggers = stringResource(R.string.instructions_image_triggers_default)
     val defaultContinue = stringResource(R.string.instructions_continue_default)
     var requestedImageInstruction by remember(preferences, defaultImageInstruction) { mutableStateOf(preferences.getString("requested_image_instruction", defaultImageInstruction).orEmpty()) }
@@ -209,6 +210,10 @@ internal fun InstructionsScreen(onBack: () -> Unit) {
                     modifier = Modifier.padding(top = 10.dp),
                     onValueChange = { value -> assistantInstruction = value; saveAssistantInstruction(context, value) },
                 )
+                TextButton(onClick = {
+                    assistantInstruction = defaultAssistantInstruction
+                    preferences.edit { remove("instruction") }
+                }) { Text(stringResource(R.string.action_reset_prompt)) }
             }
             item {
                 Text(stringResource(R.string.instructions_requested_image), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 20.dp))

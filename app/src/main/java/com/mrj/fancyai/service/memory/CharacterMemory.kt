@@ -59,15 +59,12 @@ internal class CharacterMemory(context: Context, characterId: String) {
         modelLock.withLock { writeRecord(merged) }
     }
 
-    /** Published posts are stored verbatim, so [excludePosts] keeps a character's own previous posts out of recall while it authors a new one. */
-    suspend fun recall(query: String, newConversation: Boolean, excludePosts: Boolean = false): List<String> {
+    suspend fun recall(query: String, newConversation: Boolean): List<String> {
         migrateThreshold()
         if (!preferences.getBoolean("$key.enabled", false)) return emptyList()
         val started = TimeSource.Monotonic.markNow()
         return try {
-            val stored = withContext(Dispatchers.IO) { modelLock.withLock { read() } }
-            // collectPost() stores published posts without a turn index; every conversation collection sets one.
-            val memories = if (excludePosts) stored.filter { it.turnIndex != null } else stored
+            val memories = withContext(Dispatchers.IO) { modelLock.withLock { read() } }
             val limit = preferences.getInt("maxInjections", 1).coerceAtLeast(0)
             if (memories.isEmpty() || limit == 0) return emptyList()
             val latest = if (newConversation && preferences.getBoolean("recallLatest", true)) memories.maxByOrNull { it.maxTimestamp } else null

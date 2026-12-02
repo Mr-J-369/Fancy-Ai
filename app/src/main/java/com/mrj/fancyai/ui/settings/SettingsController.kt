@@ -58,6 +58,7 @@ internal fun activeSystemPrompt(context: Context): SystemPrompt = readPrompts(co
 
 internal fun readAssistantInstruction(context: Context): String =
     context.getSharedPreferences("assistant_protocol", Context.MODE_PRIVATE).getString("instruction", "").orEmpty()
+        .ifBlank { context.getString(R.string.instructions_assistant_default) }
 
 internal fun saveAssistantInstruction(context: Context, instruction: String) {
     context.getSharedPreferences("assistant_protocol", Context.MODE_PRIVATE).edit { putString("instruction", instruction) }

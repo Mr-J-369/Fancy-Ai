@@ -73,6 +73,12 @@ internal class CleanupStorage(context: Context) {
             it.isDirectory && it.name != ROOT_CHARACTER_ID && !File(files, "characters/${it.name}").exists()
         }.toSet()
         orphanCandidates += orphanAlbums.filter { it.list()?.isEmpty() == true }
+        val characterFolders = File(files, "characters").listFiles().orEmpty()
+            .filter { it.isDirectory }.mapTo(mutableSetOf()) { it.name }.apply { add(ROOT_CHARACTER_ID) }
+        val deletedCharacterData = listOf("chats", "chat_memory", "character_draft")
+            .flatMap { root -> File(files, root).listFiles().orEmpty().filter { it.isDirectory && it.name !in characterFolders } }
+        orphanCandidates += deletedCharacterData.filter { it.list()?.isEmpty() == true }
+        deletedCharacterData.filter { it.list()?.isNotEmpty() == true }.forEach { folder -> orphanCandidates += walk(folder) }
         val imageStems = media.filter { it.extension.lowercase() in IMAGE_EXTENSIONS }
             .mapTo(mutableSetOf()) { File(it.parentFile, it.nameWithoutExtension).path }
         orphanCandidates += media.filter { file ->

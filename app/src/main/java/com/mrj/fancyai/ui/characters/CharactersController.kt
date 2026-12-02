@@ -227,6 +227,17 @@ internal fun resetRootCharacter(context: Context): CharacterCard = synchronized(
     rootCharacter(context)
 }
 
+/** A deleted character leaves no orphans: chats, memory, media and drafts of characters that no longer exist are swept. */
+internal fun sweepOrphanCharacterData(context: Context) {
+    val kept = File(context.filesDir, "characters").listFiles().orEmpty()
+        .filter { it.isDirectory }.map { it.name }.toSet() + ROOT_CHARACTER_ID
+    for (folder in listOf("chats", "chat_memory", "media/characters", "character_draft")) {
+        File(context.filesDir, folder).listFiles().orEmpty()
+            .filter { it.isDirectory && it.name !in kept }
+            .forEach { it.deleteRecursively() }
+    }
+}
+
 internal fun availableCharacters(context: Context): List<CharacterCard> {
     val folders = File(context.filesDir, "characters").listFiles().orEmpty()
     val disk = folders

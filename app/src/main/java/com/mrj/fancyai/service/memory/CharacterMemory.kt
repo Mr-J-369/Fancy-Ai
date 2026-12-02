@@ -59,21 +59,26 @@ internal class CharacterMemory(context: Context, characterId: String) {
         modelLock.withLock { writeRecord(merged) }
     }
 
-    suspend fun recall(query: String, newConversation: Boolean): List<String> {
+    /** Published posts are stored verbatim, so [excludePosts] keeps a character's own previous posts out of recall while it authors a new one. */
+    suspend fun recall(query: String, newConversation: Boolean, excludePosts: Boolean = false): List<String> {
         migrateThreshold()
         if (!preferences.getBoolean("$key.enabled", false)) return emptyList()
         val started = TimeSource.Monotonic.markNow()
         return try {
-            val memories = withContext(Dispatchers.IO) { modelLock.withLock { read() } }
+            val stored = withContext(Dispatchers.IO) { modelLock.withLock { read() } }
+            // collectPost() stores published posts without a turn index; every conversation collection sets one.
+            val memories = if (excludePosts) stored.filter { it.turnIndex != null } else stored
             val limit = preferences.getInt("maxInjections", 1).coerceAtLeast(0)
             if (memories.isEmpty() || limit == 0) return emptyList()
             val latest = if (newConversation && preferences.getBoolean("recallLatest", true)) memories.maxByOrNull { it.maxTimestamp } else null
             val matches = rankLexical(query, memories, preferences.getFloat("minimumScore", DEFAULT_MINIMUM_SCORE))
+            // The injection budget grows with the configured injections so maxInjections delivers what it promises.
+            val budget = limit * (MAX_STORED_CHARS + MEMORY_BLOCK_PREFIX.length)
             val blocks = mutableListOf<String>()
             var injected = 0
             for (summary in (matches + listOfNotNull(latest)).distinctBy { it.id }.take(limit).map { it.summary }) {
-                val block = "[Memory]\n$summary"
-                if (injected + block.length > MAX_INJECT_CHARS && blocks.isNotEmpty()) break
+                val block = MEMORY_BLOCK_PREFIX + summary
+                if (injected + block.length > budget && blocks.isNotEmpty()) break
                 blocks.add(block)
                 injected += block.length
             }
@@ -234,14 +239,12 @@ internal class CharacterMemory(context: Context, characterId: String) {
                 }
             }
             if (score <= 0.0) null else memory to score
-        }.sortedByDescending { it.second }
-        if (scored.isEmpty()) return emptyList()
-        val (_, best) = scored.first()
-        val ordered = scored.filter { (_, score) -> score / best >= minimumScore }
+        }
+        // minimumScore is an absolute relevance bar: below it nothing is recalled instead of forcing the closest match.
+        return scored.filter { (_, score) -> score >= minimumScore }
             .sortedWith(compareByDescending<Pair<MemoryRecord, Double>> { (_, score) -> score }
                 .thenByDescending { (memory, _) -> memory.maxTimestamp })
             .map { (memory, _) -> memory }
-        return ordered.ifEmpty { scored.take(1).map { (memory, _) -> memory } }
     }
 
     private fun keywordSet(text: String): Set<String> = memoryKeywords(text).toSet()
@@ -291,7 +294,7 @@ internal class CharacterMemory(context: Context, characterId: String) {
         internal const val DEFAULT_MINIMUM_SCORE = 0.35f
         internal const val MAX_RECORDS_PER_CHARACTER = 500
         internal const val MAX_STORED_CHARS = 500
-        internal const val MAX_INJECT_CHARS = 1500
+        internal const val MEMORY_BLOCK_PREFIX = "[Memory]\n"
         internal const val DEDUPE_SIMILARITY = 0.9
         internal const val MAX_QUERY_TOKENS = 12
         internal const val LEXICAL_MODEL = "lexical-v1"

@@ -383,7 +383,7 @@ internal suspend fun generateYDraft(
             ?: throw MacroException(R.string.social_no_engine, "No engine selected")
         val bus = MacroBus(app, author)
         val lore = lorebookContext(app, author, bus.text("{{char}}"))
-        val memories = CharacterMemory(app, author.id).recall(postPrompt, newConversation = true)
+        val memories = CharacterMemory(app, author.id).recall(postPrompt, newConversation = false, excludePosts = true)
         LlmRequest(
             config = settings.appSettings().sessionConfig(
                 systemInstruction = AssistantProtocol.systemInstruction(

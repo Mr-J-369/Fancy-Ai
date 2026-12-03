@@ -172,7 +172,7 @@ internal suspend fun ImageService.calibrateImatrix(
     check(DitDiffusion.nativeImatrixStart()) {
         DitDiffusion.nativeLastError().ifEmpty { "Failed to start imatrix collection." }
     }
-    var saved = false
+    var saved: Boolean
     try {
         onProgress(20)
         val bitmap = ditEngine.generate(
@@ -264,14 +264,14 @@ internal suspend fun ImageService.upscaleImage(
         )
 
         val upscaledBitmap = withContext(Dispatchers.Default) {
-            com.mrj.fancyai.sd.DitDiffusion.nativeUpscale(
+            DitDiffusion.nativeUpscale(
                 esrganPath = modelFile.absolutePath,
                 input = rgbBitmap,
                 upscaleFactor = 0,
                 tileSize = 256,
                 backend = "default",
             )
-        } ?: error(com.mrj.fancyai.sd.DitDiffusion.nativeLastError().ifEmpty { "ESRGAN upscaling failed" })
+        } ?: error(DitDiffusion.nativeLastError().ifEmpty { "ESRGAN upscaling failed" })
 
         onProgress(85)
         currentCoroutineContext().ensureActive()

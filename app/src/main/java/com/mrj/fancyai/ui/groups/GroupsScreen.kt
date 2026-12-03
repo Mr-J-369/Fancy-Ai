@@ -60,8 +60,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.mrj.fancyai.R
-import com.mrj.fancyai.ui.chat.ChatInstructionsScreen
 import com.mrj.fancyai.ui.characters.CharacterCard
+import com.mrj.fancyai.ui.chat.ChatInstructionsScreen
 import com.mrj.fancyai.ui.kit.AppDialog
 import com.mrj.fancyai.ui.kit.AppHeader
 import com.mrj.fancyai.ui.kit.Artwork

@@ -20,7 +20,6 @@ import com.mrj.fancyai.ui.settings.runtime
 import com.mrj.fancyai.ui.settings.sessionConfig
 import com.mrj.fancyai.util.AppLog
 import com.mrj.fancyai.util.writeAtomicFile
-import rikka.shizuku.Shizuku
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +45,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import rikka.shizuku.Shizuku
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference

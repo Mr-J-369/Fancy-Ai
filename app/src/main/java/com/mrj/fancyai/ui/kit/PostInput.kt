@@ -112,15 +112,9 @@ internal fun PostInput(
         return
     }
 
-    var textFieldValue by remember { mutableStateOf(TextFieldValue(text = value)) }
+    var textFieldValue by remember { mutableStateOf(TextFieldValue(text = value, selection = TextRange(value.length))) }
     if (value != textFieldValue.text) {
-        textFieldValue = textFieldValue.copy(
-            text = value,
-            selection = TextRange(
-                start = textFieldValue.selection.start.coerceAtMost(value.length),
-                end = textFieldValue.selection.end.coerceAtMost(value.length),
-            ),
-        )
+        textFieldValue = TextFieldValue(text = value, selection = TextRange(value.length))
     }
 
     OutlinedTextField(

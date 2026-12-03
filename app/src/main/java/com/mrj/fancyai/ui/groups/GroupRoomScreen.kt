@@ -191,7 +191,7 @@ internal fun GroupRoomScreen(
             onMessageDelete,
             Modifier.fillMaxWidth().weight(1f),
         )
-        GroupComposer(imageProgress, imagePreview, status, generating, loading, draft, composerFocus, onDraftChange, onSend, onStop)
+        GroupComposer(imageProgress, imagePreview, status, generating, loading, draft, members, composerFocus, onDraftChange, onSend, onStop)
     }
 }
 
@@ -281,11 +281,14 @@ private fun GroupComposer(
     generating: Boolean,
     loading: Boolean,
     draft: String,
+    members: List<CharacterCard>,
     composerFocus: FocusRequester,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
 ) {
+    val mentionFragment = activeGroupMentionFragment(draft)
+    val suggestions = if (mentionFragment == null) emptyList() else matchingGroupMembers(mentionFragment, members)
     Column(
         Modifier.fillMaxWidth().background(SlateRaised).windowInsetsPadding(WindowInsets.ime)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
@@ -298,6 +301,37 @@ private fun GroupComposer(
                 color = AccentSoft,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
+        }
+        if (suggestions.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(start = 12.dp, end = 12.dp, top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                suggestions.forEach { member ->
+                    Row(
+                        Modifier.clickable(role = Role.Button) {
+                            onDraftChange(replaceGroupMentionFragment(draft, groupHandle(member)))
+                            composerFocus.requestFocus()
+                        }.background(Slate, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Artwork(
+                            path = member.avatarPath,
+                            resource = member.avatarResource,
+                            modifier = Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)),
+                            contentDescription = member.name,
+                        )
+                        Text(
+                            member.name,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                }
+            }
         }
         val composerAction = stringResource(
             if (generating) R.string.groups_stop_generation else R.string.action_send_message,

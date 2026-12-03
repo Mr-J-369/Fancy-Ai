@@ -693,3 +693,25 @@ internal fun insertGroupMention(draft: String, handle: String): String {
     val prefix = draft.takeIf(String::isBlank)?.let { "" } ?: (draft.trimEnd() + " ")
     return "$prefix$handle ".take(MESSAGE_LIMIT)
 }
+
+internal fun activeGroupMentionFragment(draft: String): String? {
+    val start = draft.lastIndexOf('@')
+    if (start < 0) return null
+    val fragment = draft.substring(start + 1)
+    return if (fragment.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' }) fragment else null
+}
+
+internal fun matchingGroupMembers(fragment: String, members: List<CharacterCard>): List<CharacterCard> {
+    if (fragment.isEmpty()) return members
+    val query = fragment.lowercase(Locale.ROOT)
+    return members.filter { member ->
+        groupHandle(member).removePrefix("@").lowercase(Locale.ROOT).startsWith(query) ||
+            member.name.lowercase(Locale.ROOT).startsWith(query)
+    }
+}
+
+internal fun replaceGroupMentionFragment(draft: String, handle: String): String {
+    val start = draft.lastIndexOf('@')
+    if (start < 0) return draft
+    return "${draft.substring(0, start)}$handle ".take(MESSAGE_LIMIT)
+}

@@ -477,7 +477,6 @@ internal class GroupController(
                 val turnIndex = messages.count { it.authorId == message.authorId && it.createdAt < message.createdAt }
                 CharacterMemory(app, message.authorId).deleteSessionFrom("groups:${group.id}", turnIndex)
             }
-            snackbar.showSnackbar(app.getString(R.string.groups_message_deleted))
         }
     }
 

@@ -110,7 +110,6 @@
     <string name="groups_message_image">Image d’un message du groupe</string>
     <string name="groups_message_delete_title">Supprimer le message ?</string>
     <string name="groups_message_delete_body">Ce message sera retiré de cette salle.</string>
-    <string name="groups_message_deleted">Message supprimé.</string>
     <string name="rebbit_communities_action">Gérer les subreddits r/</string>
     <string name="rebbit_prompt_section">PROMPT SYSTÈME DE REBBIT</string>
     <string name="rebbit_prompt_hint">Rédigez l’instruction système de Rebbit…</string>

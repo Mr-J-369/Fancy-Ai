@@ -102,7 +102,6 @@
     <string name="groups_message_image">Gambar pesan grup</string>
     <string name="groups_message_delete_title">Hapus pesan?</string>
     <string name="groups_message_delete_body">Pesan ini akan dihapus dari ruang ini.</string>
-    <string name="groups_message_deleted">Pesan dihapus.</string>
     <string name="rebbit_communities_action">Kelola subreddit r/</string>
     <string name="rebbit_prompt_section">PROMPT SISTEM REBBIT</string>
     <string name="rebbit_prompt_hint">Tulis instruksi sistem Rebbit…</string>

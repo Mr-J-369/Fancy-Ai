@@ -106,7 +106,6 @@
     <string name="groups_message_image">समूह संदेश का चित्र</string>
     <string name="groups_message_delete_title">संदेश हटाएँ?</string>
     <string name="groups_message_delete_body">यह संदेश इस रूम से हटा दिया जाएगा।</string>
-    <string name="groups_message_deleted">संदेश हटा दिया गया।</string>
     <string name="rebbit_communities_action">r/ सबरेडिट प्रबंधित करें</string>
     <string name="rebbit_prompt_section">REBBIT सिस्टम प्रॉम्प्ट</string>
     <string name="rebbit_prompt_hint">Rebbit का सिस्टम निर्देश लिखें…</string>

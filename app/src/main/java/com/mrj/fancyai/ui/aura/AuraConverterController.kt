@@ -204,12 +204,12 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
         size: Long,
         onLine: (String) -> Unit,
     ): File = withContext(Dispatchers.IO) {
-        val job = currentCoroutineContext()
+        val context = currentCoroutineContext()
         val baseName = name.removeSuffix(".safetensors").removeSuffix(".ckpt")
         val stream = app.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open $uri")
         val adapters = loras.filter { it.strength > 0f }
         onLine(app.getString(R.string.aura_converter_copying))
-        val isSdxl = (importFamily == AuraImportFamily.SDXL)
+        val isSdxl = importFamily == AuraImportFamily.SDXL
         if (isSdxl) {
             ensureSdxlVaeComponents(isQnn = false, onLine = onLine)
         }
@@ -224,7 +224,7 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
                     SdModel.Lora(lora.file.name, lora.strength, lora.file::inputStream)
                 },
                 onStage = { stage ->
-                    job.ensureActive()
+                    context.ensureActive()
                     when (stage) {
                         SdModel.ImportStage.COPYING -> onLine(app.getString(R.string.aura_converter_copying))
                         SdModel.ImportStage.CONVERTING -> onLine(app.getString(R.string.aura_converter_converting_mnn))
@@ -232,7 +232,7 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
                     }
                 },
                 onProgress = { copied, total ->
-                    job.ensureActive()
+                    context.ensureActive()
                     if (total > 0L) {
                         progress = copied.toFloat() / total.toFloat()
                     }
@@ -252,11 +252,11 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
         size: Long,
         onLine: (String) -> Unit,
     ): File = withContext(Dispatchers.IO) {
-        val job = currentCoroutineContext()
+        val context = currentCoroutineContext()
         val baseName = name.removeSuffix(".safetensors").removeSuffix(".ckpt")
         val stream = app.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open $uri")
         val adapters = loras.filter { it.strength != 0f }
-        val isSdxl = (importFamily == AuraImportFamily.SDXL)
+        val isSdxl = importFamily == AuraImportFamily.SDXL
         if (isSdxl) {
             ensureSdxlVaeComponents(isQnn = true, onLine = onLine)
         }
@@ -264,7 +264,7 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
         SdModel.allocateConversionStorage(app, size, headroom)
         onLine(app.getString(R.string.aura_converter_copying))
         val modelDir = SdModel.prepareThenReplace(File(app.filesDir, "sd_models"), "$baseName-QNN") { staging ->
-            val (checkpoint, loraFiles) = stream.use { input ->
+            val (checkpointFile, loraFiles) = stream.use { input ->
                 SdModel.prepareSafetensorsStaging(
                     ctx = app,
                     input = input,
@@ -276,13 +276,13 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
                         SdModel.Lora(lora.file.name, lora.strength, lora.file::inputStream)
                     },
                     onStage = { stage ->
-                        job.ensureActive()
+                        context.ensureActive()
                         if (stage == SdModel.ImportStage.COPYING) {
                             onLine(app.getString(R.string.aura_converter_copying))
                         }
                     },
                     onProgress = { copied, total ->
-                        job.ensureActive()
+                        context.ensureActive()
                         if (total > 0L) {
                             progress = (copied.toFloat() / total.toFloat()) * 0.15f
                         }
@@ -324,7 +324,7 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
                         }
                         service.convertToQnn(
                             staging.path,
-                            checkpoint.name,
+                            checkpointFile.name,
                             isSdxl,
                             true,
                             loraFiles.map(File::getName),
@@ -334,7 +334,7 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
                     }
                 }
             } finally {
-                checkpoint.delete()
+                checkpointFile.delete()
                 loraFiles.forEach(File::delete)
             }
             if (isSdxl) {
@@ -394,12 +394,12 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
         val tempDir = File(app.cacheDir, "gguf_convert_${UUID.randomUUID()}").apply { mkdirs() }
         val tempInput = File(tempDir, name)
         try {
-            val job = currentCoroutineContext()
+            val context = currentCoroutineContext()
             val directPath = if (uri.scheme == "file") uri.path else null
             val inputFile = directPath?.let(::File)?.takeIf { it.isFile && it.canRead() } ?: run {
                 onLine(app.getString(R.string.aura_converter_copying))
-                copyWithProgress(app.contentResolver.openInputStream(uri)!!, tempInput, size) { copied, total ->
-                    job.ensureActive()
+                copyWithProgress(app.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open $uri"), tempInput, size) { copied, total ->
+                    context.ensureActive()
                     if (copied % (64 * 1024 * 1024) == 0L || copied == total) {
                         onLine(app.getString(R.string.aura_converter_copied, copied / 1_000_000))
                     }
@@ -414,7 +414,10 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
             var imatrixFile: File? = null
             var calDir: File? = null
             if (useImatrix && quant != GgufQuant.F16) {
-                calDir = File(modelsRoot, "$folderName-cal").apply { deleteRecursively(); mkdirs() }
+                calDir = File(modelsRoot, "$folderName-cal").apply {
+                    deleteRecursively()
+                    mkdirs()
+                }
                 try {
                     onLine(app.getString(R.string.aura_converter_converting_gguf, quant.label))
                     convertGguf(inputFile, calDir, quant, imatrixPath = null, onLine = onLine)
@@ -422,7 +425,7 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
                     imatrixFile = File(app.filesDir, "gguf_imatrix_${UUID.randomUUID()}")
                     val side = if (importFamily == AuraImportFamily.SD15) 512 else 1024
                     calibrateImatrix(calDir, imatrixFile, side, side, onLine)
-                    job.ensureActive()
+                    context.ensureActive()
                 } catch (failure: Throwable) {
                     calDir.deleteRecursively()
                     imatrixFile?.delete()
@@ -450,7 +453,7 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
         }
     }
 
-    private suspend fun convertGguf(
+    private fun convertGguf(
         inputFile: File,
         destDir: File,
         quant: GgufQuant,
@@ -482,7 +485,6 @@ internal class AuraConverterController(val app: Context, private val scope: Coro
         height: Int,
         onLine: (String) -> Unit,
     ) {
-        val job = currentCoroutineContext()
         val baseProgress = progress ?: 0f
         AuraImages.withBoundImageService(app, killOnCancel = true) { service ->
             suspendCancellableCoroutine { continuation ->

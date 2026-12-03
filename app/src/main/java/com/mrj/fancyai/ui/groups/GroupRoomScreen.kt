@@ -1,5 +1,6 @@
 package com.mrj.fancyai.ui.groups
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -94,6 +96,12 @@ internal fun GroupRoomScreen(
     onMention: (CharacterCard) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
+    onMessageCopy: (GroupMessage) -> Unit,
+    onMessageEdit: (GroupMessage) -> Unit,
+    onMessageRegenerate: (GroupMessage) -> Unit,
+    onMessageContinue: () -> Unit,
+    onMessageImage: (GroupMessage) -> Unit,
+    onMessageDelete: (GroupMessage) -> Unit,
 ) {
     val composerFocus = remember(group.id) { FocusRequester() }
     Column(
@@ -167,7 +175,22 @@ internal fun GroupRoomScreen(
             }
         }
         HorizontalDivider(color = Hairline)
-        GroupTranscript(group, members, profile, messages, streaming, loading, generating, Modifier.fillMaxWidth().weight(1f))
+        GroupTranscript(
+            group,
+            members,
+            profile,
+            messages,
+            streaming,
+            loading,
+            generating,
+            onMessageCopy,
+            onMessageEdit,
+            onMessageRegenerate,
+            onMessageContinue,
+            onMessageImage,
+            onMessageDelete,
+            Modifier.fillMaxWidth().weight(1f),
+        )
         GroupComposer(imageProgress, imagePreview, status, generating, loading, draft, composerFocus, onDraftChange, onSend, onStop)
     }
 }
@@ -181,6 +204,12 @@ private fun GroupTranscript(
     streaming: GroupMessage?,
     loading: Boolean,
     generating: Boolean,
+    onMessageCopy: (GroupMessage) -> Unit,
+    onMessageEdit: (GroupMessage) -> Unit,
+    onMessageRegenerate: (GroupMessage) -> Unit,
+    onMessageContinue: () -> Unit,
+    onMessageImage: (GroupMessage) -> Unit,
+    onMessageDelete: (GroupMessage) -> Unit,
     modifier: Modifier,
 ) {
     val messageList = rememberLazyListState()
@@ -226,7 +255,19 @@ private fun GroupTranscript(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(displayedMessages, key = GroupMessage::id) { message ->
-                GroupMessageRow(message, members.firstOrNull { it.id == message.authorId }, profile)
+                GroupMessageRow(
+                    message,
+                    members.firstOrNull { it.id == message.authorId },
+                    profile,
+                    busy = generating,
+                    isLatest = displayedMessages.firstOrNull()?.id == message.id,
+                    onCopy = onMessageCopy,
+                    onEdit = onMessageEdit,
+                    onRegenerate = onMessageRegenerate,
+                    onContinue = onMessageContinue,
+                    onGenerateImage = onMessageImage,
+                    onDelete = onMessageDelete,
+                )
             }
         }
     }
@@ -289,8 +330,25 @@ internal fun GroupMessageRow(
     message: GroupMessage,
     character: CharacterCard?,
     profile: UserProfile,
+    busy: Boolean,
+    isLatest: Boolean,
+    onCopy: (GroupMessage) -> Unit,
+    onEdit: (GroupMessage) -> Unit,
+    onRegenerate: (GroupMessage) -> Unit,
+    onContinue: () -> Unit,
+    onGenerateImage: (GroupMessage) -> Unit,
+    onDelete: (GroupMessage) -> Unit,
 ) {
     val user = message.authorId == USER_ID
+    val streaming = message.id.startsWith(STREAMING_ID_PREFIX)
+    var menuOpen by remember(message.id) { mutableStateOf(false) }
+    val moreDescription = stringResource(R.string.chat_message_more)
+    val context = LocalContext.current
+    val defaultContinue = stringResource(R.string.instructions_continue_default)
+    val continueInstruction = remember(context, defaultContinue) {
+        context.getSharedPreferences("assistant_protocol", Context.MODE_PRIVATE)
+            .getString("continue_instruction", defaultContinue).orEmpty().trim()
+    }
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = if (user) Arrangement.End else Arrangement.Start,
@@ -326,6 +384,74 @@ internal fun GroupMessageRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 4.dp),
                     )
+                }
+                if (!streaming) {
+                    Box(
+                        Modifier.padding(start = 2.dp).size(24.dp)
+                            .semantics { contentDescription = moreDescription }
+                            .clickable(role = Role.Button) { menuOpen = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_more),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        DropdownMenu(menuOpen, { menuOpen = false }, containerColor = SlateRaised) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_message_copy), style = MaterialTheme.typography.labelMedium) },
+                                onClick = {
+                                    menuOpen = false
+                                    onCopy(message)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_edit), style = MaterialTheme.typography.labelMedium) },
+                                enabled = !busy,
+                                onClick = {
+                                    menuOpen = false
+                                    onEdit(message)
+                                },
+                            )
+                            if (!user) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.chat_message_regenerate), style = MaterialTheme.typography.labelMedium) },
+                                    enabled = !busy,
+                                    onClick = {
+                                        menuOpen = false
+                                        onRegenerate(message)
+                                    },
+                                )
+                                if (continueInstruction.isNotEmpty()) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.chat_message_continue), style = MaterialTheme.typography.labelMedium) },
+                                        enabled = !busy && isLatest,
+                                        onClick = {
+                                            menuOpen = false
+                                            onContinue()
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.vision_image), style = MaterialTheme.typography.labelMedium) },
+                                    enabled = !busy,
+                                    onClick = {
+                                        menuOpen = false
+                                        onGenerateImage(message)
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_delete), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) },
+                                enabled = !busy,
+                                onClick = {
+                                    menuOpen = false
+                                    onDelete(message)
+                                },
+                            )
+                        }
+                    }
                 }
             }
             com.mrj.fancyai.ui.kit.ThoughtProcess(message.thoughtProcess)

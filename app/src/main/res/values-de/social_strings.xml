@@ -104,6 +104,9 @@
     <string name="groups_no_engine">Wähle eine LLM-Engine, bevor du eine Nachricht an eine Gruppe sendest.</string>
     <string name="groups_no_members_available">Keines der Mitglieder dieser Gruppe ist noch verfügbar.</string>
     <string name="groups_message_image">Bild einer Gruppennachricht</string>
+    <string name="groups_message_delete_title">Nachricht löschen?</string>
+    <string name="groups_message_delete_body">Diese Nachricht wird aus diesem Raum entfernt.</string>
+    <string name="groups_message_deleted">Nachricht gelöscht.</string>
     <string name="rebbit_communities_action">Subreddits r/ verwalten</string>
     <string name="rebbit_prompt_section">REBBIT-SYSTEMPROMPT</string>
     <string name="rebbit_prompt_hint">Schreibe Rebbits Systemanweisung…</string>

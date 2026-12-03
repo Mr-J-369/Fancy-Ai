@@ -112,6 +112,9 @@
     <string name="groups_no_engine">Выберите движок LLM перед отправкой сообщения в группу.</string>
     <string name="groups_no_members_available">Ни один участник этой группы больше не доступен.</string>
     <string name="groups_message_image">Изображение сообщения группы</string>
+    <string name="groups_message_delete_title">Удалить сообщение?</string>
+    <string name="groups_message_delete_body">Это сообщение будет удалено из этой комнаты.</string>
+    <string name="groups_message_deleted">Сообщение удалено.</string>
     <string name="rebbit_communities_action">Управление сабреддитами r/</string>
     <string name="rebbit_prompt_section">СИСТЕМНЫЙ ПРОМПТ REBBIT</string>
     <string name="rebbit_prompt_hint">Напишите системную инструкцию Rebbit…</string>

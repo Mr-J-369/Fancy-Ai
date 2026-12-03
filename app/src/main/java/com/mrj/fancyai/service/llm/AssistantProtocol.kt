@@ -35,11 +35,12 @@ internal object AssistantProtocol {
         imagePath: String? = null,
         includeIdentity: Boolean = true,
         triggerMessage: String = message,
+        triggerContext: List<String> = emptyList(),
     ): AssistantTurn {
         return when (runtime) {
-            LlmRuntime.LLAMA -> LlamaAssembly.compile(macros, savedPrompt, message, instructions, context, optionalContext, imagePath, triggerMessage)
-            LlmRuntime.LITERT -> LiteRtAssembly.compile(macros, savedPrompt, message, instructions, context, optionalContext, imagePath, triggerMessage)
-            LlmRuntime.CLOUD -> CloudAssembly.compile(macros, savedPrompt, message, instructions, context, optionalContext, imagePath, includeIdentity, triggerMessage)
+            LlmRuntime.LLAMA -> LlamaAssembly.compile(macros, savedPrompt, message, instructions, context, optionalContext, imagePath, triggerMessage, triggerContext)
+            LlmRuntime.LITERT -> LiteRtAssembly.compile(macros, savedPrompt, message, instructions, context, optionalContext, imagePath, triggerMessage, triggerContext)
+            LlmRuntime.CLOUD -> CloudAssembly.compile(macros, savedPrompt, message, instructions, context, optionalContext, imagePath, includeIdentity, triggerMessage, triggerContext)
         }
     }
 

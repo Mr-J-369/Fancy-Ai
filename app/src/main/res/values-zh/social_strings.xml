@@ -100,6 +100,9 @@
     <string name="groups_no_engine">向群组发送前，请选择 LLM 引擎。</string>
     <string name="groups_no_members_available">此群组的成员均已不可用。</string>
     <string name="groups_message_image">群消息图片</string>
+    <string name="groups_message_delete_title">删除消息？</string>
+    <string name="groups_message_delete_body">此消息将从该房间中移除。</string>
+    <string name="groups_message_deleted">消息已删除。</string>
     <string name="rebbit_communities_action">管理 r/ 子版块</string>
     <string name="rebbit_prompt_section">REBBIT 系统提示词</string>
     <string name="rebbit_prompt_hint">编写 Rebbit 的系统指令…</string>

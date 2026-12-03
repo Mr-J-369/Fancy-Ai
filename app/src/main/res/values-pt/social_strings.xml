@@ -108,6 +108,9 @@
     <string name="groups_no_engine">Escolha um motor LLM antes de enviar uma mensagem ao grupo.</string>
     <string name="groups_no_members_available">Nenhum dos membros deste grupo está mais disponível.</string>
     <string name="groups_message_image">Imagem da mensagem do grupo</string>
+    <string name="groups_message_delete_title">Excluir mensagem?</string>
+    <string name="groups_message_delete_body">Esta mensagem será removida desta sala.</string>
+    <string name="groups_message_deleted">Mensagem excluída.</string>
     <string name="rebbit_communities_action">Gerenciar subreddits r/</string>
     <string name="rebbit_prompt_section">PROMPT DE SISTEMA DO REBBIT</string>
     <string name="rebbit_prompt_hint">Escreva a instrução de sistema do Rebbit…</string>

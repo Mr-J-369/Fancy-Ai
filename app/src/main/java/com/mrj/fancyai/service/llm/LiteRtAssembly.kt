@@ -18,10 +18,11 @@ internal object LiteRtAssembly {
         optionalContext: List<String> = emptyList(),
         imagePath: String? = null,
         triggerMessage: String = message,
+        triggerContext: List<String> = emptyList(),
     ): AssistantTurn {
         val imageInstruction = ImagePrompt.requestedInstruction(macros, triggerMessage)
         return if (imageInstruction != null) {
-            val system = systemInstruction(macros, AssistantProtocol.identityContext(macros), imageInstruction)
+            val system = systemInstruction(macros, AssistantProtocol.identityContext(macros) + triggerContext, imageInstruction)
             AssistantTurn(systemInstruction = system, input = LlmInput(text = macros.text(triggerMessage), imagePath = imagePath), imageRequested = true)
         } else {
             val system = systemInstruction(macros, listOf(savedPrompt?.instruction.orEmpty()) + instructions + context + optionalContext)

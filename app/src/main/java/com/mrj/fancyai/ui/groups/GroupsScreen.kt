@@ -148,6 +148,12 @@ internal fun GroupsScreen(onBack: () -> Unit) {
                     },
                     onSend = ::sendMessage,
                     onStop = ::stopGeneration,
+                    onMessageCopy = ::copyGroupMessage,
+                    onMessageEdit = ::openMessageEdit,
+                    onMessageRegenerate = ::regenerateGroupMessage,
+                    onMessageContinue = ::continueGroupStory,
+                    onMessageImage = ::generateGroupMessageImage,
+                    onMessageDelete = { deleteMessageRequested = it },
                 )
             }
             SnackbarHost(
@@ -168,6 +174,51 @@ internal fun GroupsScreen(onBack: () -> Unit) {
                 },
                 dismissButton = {
                     TextButton(onClick = { deleteRequested = null }) { Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelMedium) }
+                },
+            )
+        }
+
+        if (editingMessage != null) {
+            AppDialog(
+                onDismissRequest = { editingMessage = null },
+                title = { Text(stringResource(R.string.chat_user_message_edit_title)) },
+                text = {
+                    PostInput(
+                        value = editText,
+                        onValueChange = { editText = it },
+                        label = stringResource(R.string.chat_user_message),
+                        minLines = 2,
+                        maxLines = 8,
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = editText.isNotBlank() && !generating,
+                        onClick = ::saveMessageEdit,
+                    ) {
+                        Text(stringResource(R.string.action_save), style = MaterialTheme.typography.labelMedium)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { editingMessage = null }) {
+                        Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelMedium)
+                    }
+                },
+            )
+        }
+
+        deleteMessageRequested?.let { message ->
+            AppDialog(
+                onDismissRequest = { deleteMessageRequested = null },
+                title = { Text(stringResource(R.string.groups_message_delete_title)) },
+                text = { Text(stringResource(R.string.groups_message_delete_body), style = MaterialTheme.typography.bodySmall) },
+                confirmButton = {
+                    TextButton(onClick = { deleteGroupMessage(message) }) {
+                        Text(stringResource(R.string.action_delete), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleteMessageRequested = null }) { Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelMedium) }
                 },
             )
         }

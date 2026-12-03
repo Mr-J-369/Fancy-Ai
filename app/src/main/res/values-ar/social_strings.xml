@@ -120,6 +120,9 @@
     <string name="groups_no_engine">اختر محرك LLM قبل الإرسال إلى مجموعة.</string>
     <string name="groups_no_members_available">لم يعد أي من أعضاء هذه المجموعة متاحًا.</string>
     <string name="groups_message_image">صورة رسالة المجموعة</string>
+    <string name="groups_message_delete_title">حذف الرسالة؟</string>
+    <string name="groups_message_delete_body">ستُحذف هذه الرسالة من هذه الغرفة.</string>
+    <string name="groups_message_deleted">تم حذف الرسالة.</string>
     <string name="rebbit_communities_action">إدارة مجتمعات r/</string>
     <string name="rebbit_prompt_section">موجّه نظام REBBIT</string>
     <string name="rebbit_prompt_hint">اكتب تعليمة نظام Rebbit…</string>

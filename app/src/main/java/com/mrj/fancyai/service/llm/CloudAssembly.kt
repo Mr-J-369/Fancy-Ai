@@ -19,10 +19,15 @@ internal object CloudAssembly {
         imagePath: String? = null,
         includeIdentity: Boolean = true,
         triggerMessage: String = message,
+        triggerContext: List<String> = emptyList(),
     ): AssistantTurn {
         val imageInstruction = ImagePrompt.requestedInstruction(macros, triggerMessage)
         return if (imageInstruction != null) {
-            val system = systemInstruction(macros, if (includeIdentity) AssistantProtocol.identityContext(macros) else emptyList(), imageInstruction)
+            val system = systemInstruction(
+                macros,
+                (if (includeIdentity) AssistantProtocol.identityContext(macros) else emptyList()) + triggerContext,
+                imageInstruction,
+            )
             AssistantTurn(systemInstruction = system, input = LlmInput(text = macros.text(triggerMessage), imagePath = imagePath), imageRequested = true)
         } else {
             val system = systemInstruction(

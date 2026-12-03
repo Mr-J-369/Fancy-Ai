@@ -162,7 +162,7 @@ class ImageService : Service() {
                         clipSkip2 = clipSkip2,
                         loraNames = loraNames.orEmpty().toTypedArray(),
                         loraStrengths = loraStrengths ?: FloatArray(0),
-                        callback = QnnConvert.ProgressCallback { percent, message ->
+                        callback = { percent, message ->
                             runCatching { callback.onProgress(percent.coerceIn(0, 100), message) }
                         },
                     )

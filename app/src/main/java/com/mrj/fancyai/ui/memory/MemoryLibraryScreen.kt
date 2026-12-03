@@ -89,6 +89,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun MemoryLibraryScreen(onBack: () -> Unit) {
@@ -233,13 +234,13 @@ private fun CharacterMemoryPage(character: CharacterCard, controller: MemoryCont
                     val targets = records.filter { it.summary == it.rawText }
                     if (targets.isEmpty()) return@launch
                     var done = 0
-                    summarizeProgress = done to targets.size
+                    summarizeProgress = 0 to targets.size
                     val client = LlmEngineClient(context)
                     try {
                         for (record in targets) {
                             try {
                                 val summary = MemorySummarizer.summarize(context, client, character, record.rawText)
-                                if (!summary.isNullOrBlank()) {
+                                if (summary.isNotBlank()) {
                                     store.save(record.copy(summary = summary))
                                     revision++
                                 }
@@ -250,7 +251,7 @@ private fun CharacterMemoryPage(character: CharacterCard, controller: MemoryCont
                             }
                             done++
                             summarizeProgress = done to targets.size
-                            delay(500)
+                            delay(500.milliseconds)
                         }
                     } finally {
                         client.close()

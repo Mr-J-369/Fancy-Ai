@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.mrj.fancyai.R
+import com.mrj.fancyai.ui.chat.ChatInstructionsScreen
 import com.mrj.fancyai.ui.characters.CharacterCard
 import com.mrj.fancyai.ui.kit.AppDialog
 import com.mrj.fancyai.ui.kit.AppHeader
@@ -68,7 +69,6 @@ import com.mrj.fancyai.ui.kit.CompactSwitch
 import com.mrj.fancyai.ui.kit.CompactSwitchRow
 import com.mrj.fancyai.ui.kit.MessageImage
 import com.mrj.fancyai.ui.kit.PostInput
-import com.mrj.fancyai.ui.kit.PromptEditor
 import com.mrj.fancyai.ui.theme.Accent
 import com.mrj.fancyai.ui.theme.AccentSoft
 import com.mrj.fancyai.ui.theme.Hairline
@@ -81,6 +81,7 @@ internal fun GroupsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val controller = remember(app, scope, snackbar) { GroupController(app, scope, snackbar) }
+    var instructionsOpen by remember { mutableStateOf(false) }
     with(controller) {
         LaunchedEffect(app) {
             load()
@@ -105,8 +106,6 @@ internal fun GroupsScreen(onBack: () -> Unit) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             when (val current = screen) {
                 GroupScreen.List -> GroupListScreen(
-                    instruction = instruction,
-                    onInstructionChange = ::updateInstruction,
                     thinking = thinking,
                     onThinkingChange = ::updateThinking,
                     groups = groups,
@@ -116,6 +115,7 @@ internal fun GroupsScreen(onBack: () -> Unit) {
                     onBack = onBack,
                     onCreate = { screen = GroupScreen.Create },
                     onOpen = ::openRoom,
+                    onOpenInstructions = { instructionsOpen = true },
                 )
                 GroupScreen.Create -> GroupCreateScreen(
                     draft = createDraft,
@@ -156,6 +156,7 @@ internal fun GroupsScreen(onBack: () -> Unit) {
                     onMessageDelete = { deleteMessageRequested = it },
                 )
             }
+            if (instructionsOpen) ChatInstructionsScreen { instructionsOpen = false }
             SnackbarHost(
                 snackbar,
                 Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing),
@@ -228,8 +229,6 @@ internal fun GroupsScreen(onBack: () -> Unit) {
 
 @Composable
 internal fun GroupListScreen(
-    instruction: String,
-    onInstructionChange: (String) -> Unit,
     thinking: Boolean,
     onThinkingChange: (Boolean) -> Unit,
     groups: List<GroupInfo>,
@@ -239,28 +238,8 @@ internal fun GroupListScreen(
     onBack: () -> Unit,
     onCreate: () -> Unit,
     onOpen: (GroupInfo) -> Unit,
+    onOpenInstructions: () -> Unit,
 ) {
-    var editingInstructions by remember { mutableStateOf(value = false) }
-    val defaultInstruction = stringResource(R.string.groups_default_prompt)
-    if (editingInstructions) {
-        AppDialog(
-            onDismissRequest = { editingInstructions = false },
-            title = { Text(stringResource(R.string.action_instructions)) },
-            text = {
-                Column {
-                    PromptEditor(
-                        value = instruction,
-                        section = stringResource(R.string.home_app_groups),
-                        hint = stringResource(R.string.instructions_hint),
-                        onValueChange = onInstructionChange,
-                    ) { onInstructionChange(defaultInstruction) }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { editingInstructions = false }) { Text(stringResource(R.string.action_done)) }
-            },
-        )
-    }
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(
             WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
@@ -277,7 +256,7 @@ internal fun GroupListScreen(
                 modifier = Modifier.weight(1f),
                 titleMaxLines = 1,
             )
-            TextButton(onClick = { editingInstructions = true }) {
+            TextButton(onClick = onOpenInstructions) {
                 Text(stringResource(R.string.action_instructions), style = MaterialTheme.typography.labelSmall)
             }
             Text(

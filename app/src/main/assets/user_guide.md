@@ -249,7 +249,7 @@ In `LlmSettingsStore.kt`, FancyAI exposes 9 independent quantization types for t
    - Ustagram default prompt (`ustagram_default_prompt`)
    - Y default prompt (`y_default_prompt`)
    - Social comments prompt (`social_comments_default_prompt`)
-   - Groups prompt (`groups_default_prompt`)
+   - Groups: uses the shared chat instruction templates
    - Games prompts
 6. **Chat Messages & Inputs**: Evaluated dynamically by the LLM pipeline.
 

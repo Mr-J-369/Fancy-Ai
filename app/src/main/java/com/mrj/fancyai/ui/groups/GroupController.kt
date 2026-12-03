@@ -54,15 +54,8 @@ internal class GroupController(
     private val snackbar: SnackbarHostState,
 ) {
     private val preferences = app.getSharedPreferences("group_settings", Context.MODE_PRIVATE)
-    var instruction by mutableStateOf(preferences.getString("instruction", app.getString(R.string.groups_default_prompt)).orEmpty())
-        private set
     var thinking by mutableStateOf(preferences.getBoolean("thinking", false))
         private set
-
-    fun updateInstruction(value: String) {
-        instruction = value
-        preferences.edit { putString("instruction", value) }
-    }
 
     fun updateThinking(value: Boolean) {
         thinking = value
@@ -336,7 +329,7 @@ internal class GroupController(
             settings.runtime,
             macros = macros,
             savedPrompt = activeSystemPrompt(app),
-            instructions = listOf(instruction) + listOfNotNull(
+            instructions = listOfNotNull(
                 speaker.systemPrompt.takeIf(String::isNotBlank),
                 speaker.postHistoryInstructions.takeIf(String::isNotBlank)?.let { macros.text(it) },
             ),

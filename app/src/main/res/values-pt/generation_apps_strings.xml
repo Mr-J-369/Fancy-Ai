@@ -467,4 +467,6 @@ Use Euler ou ER SDE.</string>
     <string name="aura_upscale_model">Modelo de ampliação</string>
     <string name="gallery_upscale_no_model">Importe primeiro um modelo de ampliação no Aura.</string>
     <string name="gallery_upscaled">Cópia ampliada salva.</string>
+    <string name="aura_nanogpt_backend_note">Gere imagens na nuvem com uma única chave NanoGPT. Escolha qualquer modelo do catálogo, incluindo os sem censura.</string>
+    <string name="aura_nanogpt_models_failed">Não foi possível carregar os modelos de imagem do NanoGPT.</string>
 </resources>

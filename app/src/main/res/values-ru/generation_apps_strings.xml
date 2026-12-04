@@ -476,4 +476,6 @@
     <string name="aura_upscale_model">Модель апскейла</string>
     <string name="gallery_upscale_no_model">Сначала импортируйте модель апскейла в Aura.</string>
     <string name="gallery_upscaled">Увеличенная копия сохранена.</string>
+    <string name="aura_nanogpt_backend_note">Создавайте облачные изображения с одним ключом NanoGPT. Выбирайте любую модель из каталога, включая нецензурированные.</string>
+    <string name="aura_nanogpt_models_failed">Не удалось загрузить модели изображений NanoGPT.</string>
 </resources>

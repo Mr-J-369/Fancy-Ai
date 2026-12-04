@@ -458,4 +458,6 @@ Euler- oder ER-SDE-Sampler verwenden.</string>
     <string name="aura_upscale_model">Upscale-Modell</string>
     <string name="gallery_upscale_no_model">Importiere zuerst ein Upscale-Modell in Aura.</string>
     <string name="gallery_upscaled">Hochskalierte Kopie gespeichert.</string>
+    <string name="aura_nanogpt_backend_note">Erstelle Cloud-Bilder mit einem einzigen NanoGPT-Schlüssel. Wähle ein beliebiges Modell aus dem Katalog, auch unzensierte.</string>
+    <string name="aura_nanogpt_models_failed">NanoGPT-Bildmodelle konnten nicht geladen werden.</string>
 </resources>

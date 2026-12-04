@@ -211,9 +211,9 @@ internal object NanoGptImages {
     }
 }
 
-private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
+internal fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 
-private fun summarizeImagePricing(pricing: kotlinx.serialization.json.JsonElement?): String {
+internal fun summarizeImagePricing(pricing: kotlinx.serialization.json.JsonElement?): String {
     val obj = pricing as? JsonObject ?: return ""
     fun num(element: kotlinx.serialization.json.JsonElement?): Double? =
         (element as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it >= 0.0 }

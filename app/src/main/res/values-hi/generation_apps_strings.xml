@@ -458,4 +458,6 @@ Euler या ER SDE चुनें।</string>
     <string name="aura_upscale_model">अपस्केल मॉडल</string>
     <string name="gallery_upscale_no_model">पहले Aura में एक अपस्केल मॉडल इम्पोर्ट करें।</string>
     <string name="gallery_upscaled">अपस्केल की गई कॉपी सेव हो गई।</string>
+    <string name="aura_nanogpt_backend_note">एक NanoGPT कुंजी से क्लाउड छवियाँ बनाएँ। कैटलॉग से कोई भी मॉडल चुनें, जिसमें बिना सेंसर वाले भी शामिल हैं।</string>
+    <string name="aura_nanogpt_models_failed">NanoGPT छवि मॉडल लोड नहीं किए जा सके।</string>
 </resources>

@@ -467,4 +467,6 @@ Usa Euler o ER SDE.</string>
     <string name="aura_upscale_model">Modelo de escalado</string>
     <string name="gallery_upscale_no_model">Importa primero un modelo de escalado en Aura.</string>
     <string name="gallery_upscaled">Copia ampliada guardada.</string>
+    <string name="aura_nanogpt_backend_note">Genera imágenes en la nube con una sola clave de NanoGPT. Elige cualquier modelo del catálogo, incluidos los no censurados.</string>
+    <string name="aura_nanogpt_models_failed">No se pudieron cargar los modelos de imagen de NanoGPT.</string>
 </resources>

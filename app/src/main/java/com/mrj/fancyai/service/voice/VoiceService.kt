@@ -282,6 +282,7 @@ class VoiceService : Service() {
     private fun cloudProvider(provider: String): CloudProvider = when (provider) {
         CloudProvider.DEEPINFRA.name -> CloudProvider.DEEPINFRA
         CloudProvider.OPENROUTER.name -> CloudProvider.OPENROUTER
+        CloudProvider.NANOGPT.name -> CloudProvider.NANOGPT
         else -> error("Unsupported voice provider")
     }
 

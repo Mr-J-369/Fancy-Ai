@@ -79,6 +79,7 @@ internal fun CloudSettingsScreen(
                     when (provider) {
                         CloudProvider.DEEPINFRA -> R.string.cloud_deepinfra_summary
                         CloudProvider.OPENROUTER -> R.string.cloud_openrouter_summary
+                        CloudProvider.NANOGPT -> R.string.cloud_nanogpt_summary
                         CloudProvider.CUSTOM -> R.string.cloud_custom_summary
                         CloudProvider.HARNESS -> R.string.cloud_harness_summary
                     },
@@ -131,6 +132,7 @@ private fun LazyListScope.connectionFields(controller: CloudSettingsController) 
                     when (provider) {
                         CloudProvider.DEEPINFRA -> R.string.cloud_deepinfra_key_summary
                         CloudProvider.OPENROUTER -> R.string.cloud_openrouter_key_summary
+                        CloudProvider.NANOGPT -> R.string.cloud_nanogpt_key_summary
                         CloudProvider.CUSTOM -> R.string.cloud_custom_key_summary
                         CloudProvider.HARNESS -> R.string.cloud_harness_key_summary
                     },
@@ -281,6 +283,7 @@ private fun CloudField(
 internal fun cloudProviderName(provider: CloudProvider): Int = when (provider) {
     CloudProvider.DEEPINFRA -> R.string.cloud_deepinfra
     CloudProvider.OPENROUTER -> R.string.cloud_openrouter
+    CloudProvider.NANOGPT -> R.string.cloud_nanogpt
     CloudProvider.CUSTOM -> R.string.cloud_custom
     CloudProvider.HARNESS -> R.string.cloud_harness
 }

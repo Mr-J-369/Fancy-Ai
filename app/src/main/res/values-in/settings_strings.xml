@@ -75,12 +75,14 @@
     <string name="cloud_models_section">MODEL TERSEDIA</string>
     <string name="cloud_custom">Endpoint kustom</string>
     <string name="cloud_deepinfra_summary">Akses langsung ke model terbuka yang dihosting DeepInfra.</string>
+    <string name="cloud_nanogpt_summary">Satu kunci untuk obrolan tanpa sensor, visi, suara, dan model gambar.</string>
     <string name="cloud_openrouter_summary">Satu katalog untuk berbagai penyedia model.</string>
     <string name="cloud_custom_summary">Server Anda sendiri, di jaringan Anda atau di mana saja.</string>
     <string name="cloud_harness_summary">Model cloud gratis dengan pemanggilan alat melalui Kilo Gateway &amp; Pollinations. Tidak perlu kunci API.</string>
     <string name="cloud_api_key">Kunci API</string>
     <string name="cloud_api_key_optional">Kunci API · opsional</string>
     <string name="cloud_deepinfra_key_summary">Disimpan secara pribadi di perangkat ini dan hanya dikirim ke DeepInfra.</string>
+    <string name="cloud_nanogpt_key_summary">Disimpan secara pribadi di perangkat ini dan hanya dikirim ke NanoGPT.</string>
     <string name="cloud_openrouter_key_summary">Disimpan secara pribadi di perangkat ini dan hanya dikirim ke OpenRouter.</string>
     <string name="cloud_custom_key_summary">Kosongkan jika endpoint Anda tidak memerlukan autentikasi.</string>
     <string name="cloud_harness_key_summary">Tingkat gratis tanpa kunci. Tidak diperlukan kunci API.</string>

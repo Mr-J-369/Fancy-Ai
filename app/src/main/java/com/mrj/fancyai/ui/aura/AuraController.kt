@@ -15,7 +15,9 @@ import com.mrj.fancyai.R
 import com.mrj.fancyai.sd.SdModel
 import com.mrj.fancyai.sd.SdModelType
 import com.mrj.fancyai.service.IImageService
+import com.mrj.fancyai.service.llm.CloudProvider
 import com.mrj.fancyai.service.llm.llmErrorResource
+import com.mrj.fancyai.ui.settings.CloudSettingsStore
 import com.mrj.fancyai.util.AppLog
 import com.mrj.fancyai.util.decodeImage
 import kotlinx.coroutines.CancellationException
@@ -212,7 +214,7 @@ internal class AuraController(
                     loadAuraModelSettings(app, preferences, it, refreshed)
                 }
                 ?: refreshed
-            if (state.engine != AuraEngine.LOCAL) reloadRemoteSettings()
+            if (state.engine != AuraEngine.LOCAL && state.engine != AuraEngine.NANOGPT) reloadRemoteSettings()
         }
     }
 
@@ -235,6 +237,57 @@ internal class AuraController(
         val connection = remoteConnection(app, state.engine)
         val settings = remoteSettings(app, connection)
         state = state.copy(remote = settings, remoteCatalog = remoteCatalog(app, connection), promptPrefix = settings.promptPrefix, denoising = settings.denoising)
+    }
+
+    fun refreshNanoGptImageModels() {
+        if (state.nanogptModelsLoading) return
+        state = state.copy(
+            nanogptModelsLoading = true,
+            nanogptModelsError = null,
+            nanogptImageModel = preferences.getString(KEY_NANOGPT_IMAGE_MODEL, "").orEmpty(),
+            nanogptResolution = preferences.getString(KEY_NANOGPT_RESOLUTION, "").orEmpty(),
+        )
+        scope.launch {
+            try {
+                val apiKey = CloudSettingsStore.cloudApiKey(app, CloudProvider.NANOGPT)
+                val models = NanoGptImages.fetchModels(apiKey)
+                val selected = state.nanogptImageModel.takeIf { id -> models.any { it.id == id } }
+                    ?: models.firstOrNull(NanoGptImageModel::nsfw)?.id
+                    ?: models.firstOrNull()?.id.orEmpty()
+                if (models.isNotEmpty() && selected != state.nanogptImageModel) {
+                    preferences.edit { putString(KEY_NANOGPT_IMAGE_MODEL, selected) }
+                }
+                state = state.copy(
+                    nanogptModels = models,
+                    nanogptImageModel = if (models.isNotEmpty()) selected else state.nanogptImageModel,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                state = state.copy(nanogptModelsError = failure.message ?: app.getString(R.string.aura_nanogpt_models_failed))
+            } finally {
+                state = state.copy(nanogptModelsLoading = false)
+            }
+        }
+    }
+
+    fun selectNanoGptImageModel(id: String) {
+        // Picking a model selects the NanoGPT backend, mirroring local model selection.
+        val model = state.nanogptModels.firstOrNull { it.id == id }
+        val resolution = state.nanogptResolution.takeIf { it in model?.supportedResolutions.orEmpty() }
+            ?: model?.defaultResolution?.takeIf(String::isNotBlank)
+            ?: model?.supportedResolutions?.firstOrNull().orEmpty()
+        preferences.edit {
+            putString(KEY_NANOGPT_IMAGE_MODEL, id)
+            putString(KEY_NANOGPT_RESOLUTION, resolution)
+        }
+        state = state.copy(nanogptImageModel = id, nanogptResolution = resolution)
+        selectEngine(AuraEngine.NANOGPT)
+    }
+
+    fun setNanoGptResolution(value: String) {
+        preferences.edit { putString(KEY_NANOGPT_RESOLUTION, value) }
+        state = state.copy(nanogptResolution = value)
     }
 
     fun updateRemoteSettings(settings: AuraRemoteSettings) {
@@ -399,7 +452,7 @@ internal class AuraController(
             return
         }
         val config = auraGenerationConfig(app, state.prompt, rollSeed = true)
-        if (state.engine != AuraEngine.LOCAL) reloadRemoteSettings()
+        if (state.engine != AuraEngine.LOCAL && state.engine != AuraEngine.NANOGPT) reloadRemoteSettings()
         val source = (if (state.engine == AuraEngine.LAN) null else state.sourcePath)?.let(::File)
         val denoising = if (source != null) state.denoising else 0f
         val showLivePreview = state.engine == AuraEngine.LOCAL || state.engine == AuraEngine.LAN

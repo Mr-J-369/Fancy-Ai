@@ -62,7 +62,8 @@ internal data class AuraImageMetadata(
     fun toJson(): JsonObject = JsonObject(auraJson.encodeToJsonElement(serializer(), this).jsonObject + ("provider" to JsonPrimitive("aura")))
 }
 
-internal val AuraImageMetadata.isRemote: Boolean get() = (runtime == AuraEngine.WEBUI.name || runtime == AuraEngine.LOCAL_DREAM.name)
+internal val AuraImageMetadata.isRemote: Boolean get() = (runtime == AuraEngine.WEBUI.name || runtime == AuraEngine.LOCAL_DREAM.name || runtime == AuraEngine.NANOGPT.name)
+internal val AuraImageMetadata.isNanoGpt: Boolean get() = runtime == AuraEngine.NANOGPT.name
 
 internal fun AuraImageMetadata.toCopyText(context: Context): String = buildList {
     prompt.trim().takeIf(String::isNotEmpty)?.let(::add)
@@ -72,6 +73,7 @@ internal fun AuraImageMetadata.toCopyText(context: Context): String = buildList 
     val runtimeName = context.getString(
         when {
             runtime == AuraEngine.LOCAL_DREAM.name -> R.string.aura_local_dream
+            isNanoGpt -> R.string.cloud_nanogpt
             isRemote -> R.string.aura_webui
             runtime == SdRuntimeType.MNN.name -> R.string.engines_mnn
             runtime == SdRuntimeType.DIT.name -> R.string.aura_runtime_dit
@@ -81,6 +83,7 @@ internal fun AuraImageMetadata.toCopyText(context: Context): String = buildList 
     val processorName = context.getString(
         when {
             runtime == AuraEngine.LOCAL_DREAM.name -> R.string.aura_local_dream
+            isNanoGpt -> R.string.cloud_nanogpt
             isRemote -> R.string.aura_webui
             runtime == SdRuntimeType.MNN.name -> MnnBackend.fromName(backend).label()
             runtime == SdRuntimeType.DIT.name -> DitBackend.fromName(backend).label()
@@ -125,6 +128,7 @@ internal enum class AuraEngine(val label: Int) {
     WEBUI(R.string.aura_webui),
     LOCAL_DREAM(R.string.aura_local_dream),
     LAN(R.string.aura_lan),
+    NANOGPT(R.string.cloud_nanogpt),
 }
 
 internal val AuraEngine.modelsPage: AuraPage
@@ -133,6 +137,7 @@ internal val AuraEngine.modelsPage: AuraPage
         AuraEngine.WEBUI -> AuraPage.WEBUI
         AuraEngine.LOCAL_DREAM -> AuraPage.LOCAL_DREAM
         AuraEngine.LAN -> AuraPage.LAN
+        AuraEngine.NANOGPT -> AuraPage.NANO_GPT
     }
 
 internal enum class AuraDockAction {
@@ -160,6 +165,7 @@ internal enum class AuraPage(
     LOCAL_DREAM(R.string.aura_local_dream, MODELS),
     LOCAL_DREAM_SAMPLING(R.string.generation_title, LOCAL_DREAM),
     LAN(R.string.aura_lan, MODELS),
+    NANO_GPT(R.string.cloud_nanogpt, MODELS),
     WEBUI_SAMPLING(R.string.generation_title, WEBUI),
     ;
 
@@ -201,6 +207,15 @@ internal data class AuraRemoteGenerationConfig(
     override val seed: Long get() = metadata.seed
 }
 
+internal data class AuraNanoGptGenerationConfig(
+    val model: String,
+    val prompt: String,
+    val resolution: String = "",
+    override val metadata: AuraImageMetadata,
+) : AuraGenerationConfig {
+    override val seed: Long get() = metadata.seed
+}
+
 internal const val KEY_AURA_ENGINE = "image_engine"
 internal fun auraEngine(context: Context): AuraEngine {
     return runCatching {
@@ -216,6 +231,7 @@ internal sealed interface AuraGenerationConfig {
 internal fun AuraGenerationConfig.withSeed(seed: Long): AuraGenerationConfig = when (this) {
     is AuraLocalGenerationConfig -> copy(seed = seed, metadata = metadata.copy(seed = seed))
     is AuraRemoteGenerationConfig -> copy(metadata = metadata.copy(seed = seed))
+    is AuraNanoGptGenerationConfig -> copy(metadata = metadata.copy(seed = seed))
     is AuraLanGenerationConfig -> this
 }
 
@@ -254,7 +270,35 @@ internal fun auraGenerationConfig(
         AuraEngine.LOCAL -> auraLocalGenerationConfig(context, imagePrompt, includePromptPrefix, rollSeed)
         AuraEngine.WEBUI, AuraEngine.LOCAL_DREAM -> auraRemoteGenerationConfig(context, imagePrompt, includePromptPrefix, rollSeed)
         AuraEngine.LAN -> auraLanGenerationConfig(context, imagePrompt, includePromptPrefix)
+        AuraEngine.NANOGPT -> auraNanoGptGenerationConfig(context, imagePrompt, includePromptPrefix, rollSeed)
     }
+}
+
+internal fun auraNanoGptGenerationConfig(
+    context: Context,
+    imagePrompt: String,
+    includePromptPrefix: Boolean = true,
+    rollSeed: Boolean = true,
+): AuraNanoGptGenerationConfig {
+    val preferences = context.getSharedPreferences(AURA_PREFERENCES, Context.MODE_PRIVATE)
+    val model = preferences.getString(KEY_NANOGPT_IMAGE_MODEL, null)?.takeIf(String::isNotBlank)
+        ?: NANOGPT_DEFAULT_IMAGE_MODEL
+    val resolution = preferences.getString(KEY_NANOGPT_RESOLUTION, "").orEmpty().trim()
+    val seed = if (rollSeed) {
+        SeedPolicy.roll()
+    } else {
+        preferences.getString(KEY_NANOGPT_SEED, DEFAULT_SEED)?.toLongOrNull() ?: 0L
+    }
+    val macros = MacroBus(context)
+    val prefix = preferences.getString(KEY_PROMPT_PREFIX, "").orEmpty()
+    val prompt = macros.text(if (includePromptPrefix) studioPrompt(prefix, imagePrompt) else imagePrompt)
+    val metadata = AuraImageMetadata(
+        prompt = prompt,
+        seed = seed,
+        model = model,
+        runtime = AuraEngine.NANOGPT.name,
+    )
+    return AuraNanoGptGenerationConfig(model = model, prompt = prompt, resolution = resolution, metadata = metadata)
 }
 
 internal fun resolveDimensions(preferences: SharedPreferences, model: File, modelInfo: AuraModel, isDit: Boolean): Pair<Int, Int> {
@@ -421,6 +465,10 @@ internal const val KEY_ORIENTATION = "orientation"
 internal const val KEY_CUSTOM_WIDTH = "custom_width"
 internal const val KEY_CUSTOM_HEIGHT = "custom_height"
 internal const val KEY_DENOISING = "denoising"
+internal const val KEY_NANOGPT_IMAGE_MODEL = "nanogpt_image_model"
+internal const val KEY_NANOGPT_SEED = "nanogpt_seed"
+internal const val KEY_NANOGPT_RESOLUTION = "nanogpt_resolution"
+internal const val NANOGPT_DEFAULT_IMAGE_MODEL = "openai/gpt-image-2.5/flare/text-to-image"
 internal const val DEFAULT_STEPS = "8"
 internal const val DEFAULT_CFG = "1"
 internal const val DEFAULT_SEED = "0"
@@ -504,6 +552,11 @@ internal data class AuraState(
     val lanAddress: String = "",
     val remote: AuraRemoteSettings = AuraRemoteSettings(),
     val remoteCatalog: WebUiCatalog? = null,
+    val nanogptImageModel: String = "",
+    val nanogptModels: List<NanoGptImageModel> = emptyList(),
+    val nanogptModelsLoading: Boolean = false,
+    val nanogptModelsError: String? = null,
+    val nanogptResolution: String = "",
     val models: List<AuraModel> = emptyList(),
     val loras: List<AuraLora> = emptyList(),
     val selectedModelPath: String? = null,
@@ -553,6 +606,7 @@ internal data class AuraState(
         AuraEngine.LOCAL -> selectedModel != null
         AuraEngine.WEBUI, AuraEngine.LOCAL_DREAM -> true
         AuraEngine.LAN -> validAuraLanAddress(lanAddress)
+        AuraEngine.NANOGPT -> nanogptImageModel.isNotBlank()
     }
 
     val selectedModel: AuraModel?

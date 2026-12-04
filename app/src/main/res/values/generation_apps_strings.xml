@@ -409,6 +409,8 @@
     <string name="aura_remove_saved_model">Remove selected model from Aura</string>
     <string name="aura_selected_backend">Selected backend</string>
     <string name="aura_lan_note">Send your positive prompt to another FancyAI device. Its local Aura model and generation settings control the result.</string>
+    <string name="aura_nanogpt_backend_note">Generate cloud images with one NanoGPT key. Pick any model from the catalog, including uncensored ones.</string>
+    <string name="aura_nanogpt_models_failed">Could not load NanoGPT image models.</string>
     <string name="aura_lan_client">Use another device</string>
     <string name="aura_lan_host">Share this device</string>
     <string name="aura_lan_host_note">While sharing, devices on your local network can generate images using your local Aura settings. Sharing stops when you exit FancyAI.</string>

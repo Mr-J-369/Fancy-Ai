@@ -258,6 +258,10 @@ private fun AuraController.AuraPageBody(
                 if (state.engine == AuraEngine.LAN) reloadRemoteSettings()
             },
         )
+        AuraPage.NANO_GPT -> AuraNanoGptPage(
+            engineSelectionEnabled = engineSelectionEnabled,
+            onActivate = { selectEngine(AuraEngine.NANOGPT) },
+        )
         AuraPage.WEBUI, AuraPage.LOCAL_DREAM -> {
             val engine = if (page == AuraPage.LOCAL_DREAM) AuraEngine.LOCAL_DREAM else AuraEngine.WEBUI
             AuraRemoteConnectionPage(
@@ -317,5 +321,6 @@ private fun AuraController.AuraSamplingPage(page: AuraPage) {
             onSetup = { this.page = engine.modelsPage },
         )
         AuraEngine.LOCAL -> AdvancedPage()
+        AuraEngine.NANOGPT -> Unit
     }
 }

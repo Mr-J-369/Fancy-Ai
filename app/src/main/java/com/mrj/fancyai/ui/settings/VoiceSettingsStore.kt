@@ -49,6 +49,7 @@ internal enum class VoiceProvider(
     LOCAL(null, R.string.voice_local, R.string.voice_local_summary, R.string.voice_local_summary),
     DEEPINFRA(CloudProvider.DEEPINFRA, R.string.cloud_deepinfra, R.string.voice_stt_summary_cloud, R.string.voice_tts_summary_cloud),
     OPENROUTER(CloudProvider.OPENROUTER, R.string.cloud_openrouter, R.string.voice_stt_summary_cloud, R.string.voice_tts_summary_cloud),
+    NANOGPT(CloudProvider.NANOGPT, R.string.cloud_nanogpt, R.string.voice_stt_summary_cloud, R.string.voice_tts_summary_cloud),
 }
 
 internal object VoiceSettingsStore {

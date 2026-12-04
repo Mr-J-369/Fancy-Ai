@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -141,7 +142,8 @@ private fun AuraController.StudioResultSection(onOpenResult: () -> Unit) {
                     metadata.steps,
                     stringResource(R.string.format_decimal_two_places, metadata.cfg),
                     if (metadata.runtime == AuraEngine.LOCAL_DREAM.name) metadata.schedule else if (metadata.isRemote) metadata.sampler else stringResource(SamplerType.fromName(metadata.sampler).label()),
-                    if (metadata.isRemote) {
+                    if (metadata.isNanoGpt) stringResource(R.string.cloud_nanogpt)
+                    else if (metadata.isRemote) {
                         stringResource(if (metadata.runtime == AuraEngine.LOCAL_DREAM.name) R.string.aura_local_dream else R.string.aura_webui)
                     } else {
                         stringResource(
@@ -149,7 +151,8 @@ private fun AuraController.StudioResultSection(onOpenResult: () -> Unit) {
                         )
                     },
                     metadata.seed,
-                    if (metadata.isRemote) {
+                    if (metadata.isNanoGpt) stringResource(R.string.cloud_nanogpt)
+                    else if (metadata.isRemote) {
                         stringResource(if (metadata.runtime == AuraEngine.LOCAL_DREAM.name) R.string.aura_local_dream else R.string.aura_webui)
                     } else if (metadata.runtime == SdRuntimeType.MNN.name) {
                         stringResource(MnnBackend.fromName(metadata.backend).label())
@@ -185,6 +188,23 @@ private fun AuraController.StudioModelSection() {
         val model = state.selectedModel
         if (state.engine == AuraEngine.LAN) {
             Selector(title = stringResource(R.string.aura_lan), detail = state.lanAddress) { page = AuraPage.MODELS }
+        } else if (state.engine == AuraEngine.NANOGPT) {
+            val nanoModel = state.nanogptModels.firstOrNull { it.id == state.nanogptImageModel }
+            LaunchedEffect(state.engine) { refreshNanoGptImageModels() }
+            val nanoTitle = nanoModel?.name?.takeIf(String::isNotBlank) ?: state.nanogptImageModel
+            Selector(
+                title = nanoTitle.ifBlank { stringResource(R.string.aura_remote_choose_model) },
+                detail = stringResource(R.string.cloud_nanogpt),
+                onClick = { page = AuraPage.MODELS },
+            )
+            val nanoResolutions = nanoModel?.supportedResolutions.orEmpty()
+            if (nanoResolutions.isNotEmpty()) {
+                EnumSelector(
+                    title = stringResource(R.string.aura_remote_resolution),
+                    selected = state.nanogptResolution.ifBlank { nanoModel?.defaultResolution.orEmpty() }.ifBlank { nanoResolutions.first() },
+                    options = nanoResolutions.map { value -> value to { setNanoGptResolution(value) } },
+                )
+            }
         } else if (state.engine != AuraEngine.LOCAL) {
             val catalog = state.remoteCatalog
             if (catalog != null && catalog.models.isNotEmpty()) {

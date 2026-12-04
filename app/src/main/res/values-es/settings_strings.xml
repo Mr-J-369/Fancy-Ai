@@ -75,12 +75,14 @@
     <string name="cloud_models_section">MODELOS DISPONIBLES</string>
     <string name="cloud_custom">Endpoint personalizado</string>
     <string name="cloud_deepinfra_summary">Acceso directo a los modelos abiertos alojados por DeepInfra.</string>
+    <string name="cloud_nanogpt_summary">Una sola clave para chat sin censura, visión, voz y modelos de imagen.</string>
     <string name="cloud_openrouter_summary">Un catálogo que reúne muchos proveedores de modelos.</string>
     <string name="cloud_custom_summary">Tu propio servidor, en tu red o en cualquier lugar.</string>
     <string name="cloud_harness_summary">Modelos en la nube gratuitos con llamadas a herramientas mediante Kilo Gateway y Pollinations. No se necesita clave API.</string>
     <string name="cloud_api_key">Clave API</string>
     <string name="cloud_api_key_optional">Clave API · opcional</string>
     <string name="cloud_deepinfra_key_summary">Se guarda de forma privada en este dispositivo y solo se envía a DeepInfra.</string>
+    <string name="cloud_nanogpt_key_summary">Se guarda de forma privada en este dispositivo y solo se envía a NanoGPT.</string>
     <string name="cloud_openrouter_key_summary">Se guarda de forma privada en este dispositivo y solo se envía a OpenRouter.</string>
     <string name="cloud_custom_key_summary">Déjalo vacío si tu endpoint no requiere autenticación.</string>
     <string name="cloud_harness_key_summary">Nivel gratuito sin clave. No se requiere clave API.</string>

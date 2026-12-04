@@ -47,12 +47,14 @@ import kotlin.time.Duration.Companion.seconds
 
 internal enum class VideoProvider(@param:StringRes val label: Int) {
     OPENROUTER(R.string.cloud_openrouter),
+    NANOGPT(R.string.cloud_nanogpt),
     DEEPINFRA(R.string.cloud_deepinfra),
 }
 
 internal val VideoProvider.cloudProvider: CloudProvider
     get() = when (this) {
         VideoProvider.OPENROUTER -> CloudProvider.OPENROUTER
+        VideoProvider.NANOGPT -> CloudProvider.NANOGPT
         VideoProvider.DEEPINFRA -> CloudProvider.DEEPINFRA
     }
 
@@ -233,6 +235,7 @@ internal class VideoCloudClient(context: Context) {
         withContext(Dispatchers.IO) {
             when (provider) {
                 VideoProvider.OPENROUTER -> fetchOpenRouterModels(apiKey)
+                VideoProvider.NANOGPT -> fetchNanoGptModels(apiKey)
                 VideoProvider.DEEPINFRA -> fetchDeepInfraModels(apiKey)
             }
         }
@@ -244,9 +247,73 @@ internal class VideoCloudClient(context: Context) {
     ): VideoGenerationOutcome = withContext(Dispatchers.IO) {
         when (request.provider) {
             VideoProvider.OPENROUTER -> generateOpenRouter(request, outputFile, onStage)
+            VideoProvider.NANOGPT -> generateNanoGpt(request, outputFile, onStage)
             VideoProvider.DEEPINFRA -> generateDeepInfra(request, outputFile, onStage)
         }
     }
+
+    private suspend fun fetchNanoGptModels(apiKey: String): List<VideoModelInfo> {
+        val builder = requestBuilder(NANOGPT_VIDEO_MODELS, VideoProvider.NANOGPT, apiKey)
+        val body = executeString(builder.get().build())
+        val root = Json.parseToJsonElement(body).jsonObject
+        val data = root["data"]?.jsonArray ?: return emptyList()
+        return data.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            if ((obj["available"] as? JsonPrimitive)?.booleanOrNull == false) return@mapNotNull null
+            val id = obj.string("id")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val parameters = obj["supported_parameters"] as? JsonObject
+            val capabilities = obj["capabilities"] as? JsonObject
+            fun parameterValues(name: String): List<String> {
+                val raw = parameters?.get(name) ?: return emptyList()
+                val array = when (raw) {
+                    is JsonArray -> raw
+                    is JsonObject -> raw["values"] as? JsonArray ?: return emptyList()
+                    else -> return emptyList()
+                }
+                return array.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            }
+            val durations = (parameterValues("duration") + parameterValues("duration_seconds"))
+                .mapNotNull { it.toIntOrNull() }
+            val inputModalities = (obj["architecture"] as? JsonObject)
+                ?.get("input_modalities")?.takeIf { it is JsonArray }?.jsonArray
+                ?.any { it == JsonPrimitive("image") } == true
+            val durationCaps = VideoModelCapabilities(
+                supportedDurations = durations.distinct().sorted(),
+                defaultDuration = durations.firstOrNull { it > 0 },
+                supportedResolutions = parameterValues("resolution"),
+                supportedAspectRatios = parameterValues("aspect_ratio"),
+                supportedSizes = parameterValues("size"),
+                supportsTextToVideo = (capabilities?.get("text_to_video") as? JsonPrimitive)?.booleanOrNull != false,
+                supportsImageToVideo = (capabilities?.get("image_to_video") as? JsonPrimitive)?.booleanOrNull == true || inputModalities,
+                supportsAudio = (capabilities?.get("audio_generation") as? JsonPrimitive)?.booleanOrNull == true,
+            )
+            VideoModelInfo(
+                id = id,
+                name = obj.string("name").orEmpty(),
+                description = obj.string("description").orEmpty(),
+                provider = VideoProvider.NANOGPT,
+                supportedDurations = durationCaps.supportedDurations,
+                defaultDuration = durationCaps.defaultDuration,
+                supportedResolutions = durationCaps.supportedResolutions,
+                supportedAspectRatios = durationCaps.supportedAspectRatios,
+                supportedSizes = durationCaps.supportedSizes,
+                supportsTextToVideo = durationCaps.supportsTextToVideo,
+                supportsImageToVideo = durationCaps.supportsImageToVideo,
+                supportsAudio = durationCaps.supportsAudio,
+            )
+        }.distinctBy(VideoModelInfo::id).sortedBy(VideoModelInfo::id)
+    }
+
+    private class VideoModelCapabilities(
+        val supportedDurations: List<Int>,
+        val defaultDuration: Int?,
+        val supportedResolutions: List<String>,
+        val supportedAspectRatios: List<String>,
+        val supportedSizes: List<String>,
+        val supportsTextToVideo: Boolean,
+        val supportsImageToVideo: Boolean,
+        val supportsAudio: Boolean,
+    )
 
     private suspend fun fetchOpenRouterModels(apiKey: String): List<VideoModelInfo> {
         val builder = requestBuilder("$OPENROUTER_BASE_URL/api/v1/videos/models", VideoProvider.OPENROUTER, apiKey)
@@ -433,6 +500,74 @@ internal class VideoCloudClient(context: Context) {
         }
         downloadToFile(downloadReq, outputFile)
         val cost = (statusObj["usage"] as? JsonObject)?.doubleFieldOrNull("cost")
+        return VideoGenerationOutcome(outputFile, cost, request.durationSeconds)
+    }
+
+    private suspend fun generateNanoGpt(
+        request: VideoGenerationRequest,
+        outputFile: File,
+        onStage: (VideoStatusStage) -> Unit,
+    ): VideoGenerationOutcome {
+        onStage(VideoStatusStage.SUBMITTING)
+        val payload = buildJsonObject {
+            put("model", request.model.id)
+            put("prompt", request.prompt)
+            if (request.negativePrompt.isNotBlank()) put("negative_prompt", request.negativePrompt)
+            // NanoGPT expects the duration as a string of seconds, e.g. "5".
+            request.durationSeconds?.takeIf { it > 0 }?.let { put("duration", it.toString()) }
+            if (request.aspectRatio.isNotBlank()) put("aspect_ratio", request.aspectRatio)
+            if (request.resolution.isNotBlank()) put("resolution", request.resolution)
+            if (request.model.supportsAudio) put("generateAudio", request.generateAudio)
+            request.seed?.let { put("seed", it) }
+            request.firstFrameDataUri?.let { put("imageDataUrl", it) }
+        }
+        val submitReq = requestBuilder("$NANOGPT_BASE/generate-video", VideoProvider.NANOGPT, request.apiKey)
+            .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        val submitJson = Json.parseToJsonElement(executeString(submitReq)).jsonObject
+        val jobId = submitJson.string("runId")?.takeIf(String::isNotBlank)
+            ?: submitJson.string("id")?.takeIf(String::isNotBlank)
+            ?: throw IOException("No video job id returned")
+        onStage(VideoStatusStage.POLLING)
+        var videoUrl: String?
+        var cost: Double?
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val root = Json.parseToJsonElement(
+                executeString(
+                    requestBuilder("$NANOGPT_BASE/video/status?requestId=$jobId", VideoProvider.NANOGPT, request.apiKey).get().build(),
+                ),
+            ).jsonObject
+            val data = root["data"] as? JsonObject
+            // The unified status mixes queued/processing and IN_QUEUE/IN_PROGRESS vocabularies depending on the backend.
+            val status = (data?.string("status") ?: root.string("status")).orEmpty().uppercase(Locale.ROOT)
+            when (status) {
+                "COMPLETED" -> {
+                    videoUrl = ((data?.get("output") as? JsonObject)?.get("video") as? JsonObject)?.string("url")
+                        ?: data?.string("videoUrl")
+                        ?: root.string("videoUrl")
+                    cost = data?.doubleFieldOrNull("cost")
+                        ?: root.doubleFieldOrNull("cost")
+                        ?: (root["usage"] as? JsonObject)?.doubleFieldOrNull("cost")
+                    break
+                }
+                "FAILED", "CANCELED", "CANCELLED" -> {
+                    val detail = data?.string("userFriendlyError")?.takeIf(String::isNotBlank)
+                        ?: data?.string("error")?.takeIf(String::isNotBlank)
+                        ?: root.string("error")?.takeIf(String::isNotBlank)
+                        ?: "Video job $status"
+                    throw IOException(detail)
+                }
+            }
+            delay(5.seconds)
+        }
+        onStage(VideoStatusStage.DOWNLOADING)
+        val url = videoUrl?.takeIf(String::isNotBlank) ?: throw IOException("No video output URL returned")
+        // Content-route URLs signed for this job work without the key; never send the NanoGPT key to third-party hosts.
+        val authNeeded = url.contains("nano-gpt.com", ignoreCase = true) &&
+            !url.contains("sig=", ignoreCase = true) && !url.contains("expires=", ignoreCase = true)
+        val downloadReq = requestBuilder(url, VideoProvider.NANOGPT, if (authNeeded) request.apiKey else "").get().build()
+        downloadToFile(downloadReq, outputFile)
         return VideoGenerationOutcome(outputFile, cost, request.durationSeconds)
     }
 
@@ -623,6 +758,10 @@ internal class VideoCloudClient(context: Context) {
                 header("HTTP-Referer", OPENROUTER_REFERER)
                 header("X-OpenRouter-Title", OPENROUTER_TITLE)
             }
+            if (provider == VideoProvider.NANOGPT && apiKey.isNotBlank()) {
+                // The unified status endpoint documents x-api-key; Bearer is sent above for the rest.
+                header("x-api-key", apiKey.trim())
+            }
         }
     }
 
@@ -630,6 +769,8 @@ internal class VideoCloudClient(context: Context) {
         internal const val OPENROUTER_BASE_URL = "https://openrouter.ai"
         private const val OPENROUTER_REFERER = "https://fancyai-os.com"
         private const val OPENROUTER_TITLE = "Fancy AI"
+        private const val NANOGPT_BASE = "https://api.nano-gpt.com/api"
+        private const val NANOGPT_VIDEO_MODELS = "https://api.nano-gpt.com/api/v1/video-models?detailed=true"
         private const val DEEPINFRA_MODELS_LIST = "https://api.deepinfra.com/models/list"
         private const val DEEPINFRA_INFERENCE_BASE = "https://api.deepinfra.com/v1/inference"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()

@@ -345,6 +345,8 @@ internal class CloudLlmRuntime {
         private const val OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
         private const val OPENROUTER_REFERER = "https://fancyai-os.com"
         private const val OPENROUTER_TITLE = "Fancy AI"
+        private const val NANOGPT_CHAT = "https://api.nano-gpt.com/api/v1/chat/completions"
+        private const val NANOGPT_MODELS = "https://api.nano-gpt.com/api/v1/models?detailed=true"
         private const val KILO_CHAT = "https://api.kilo.ai/api/gateway/chat/completions"
         private const val KILO_MODELS = "https://api.kilo.ai/api/gateway/models"
         private const val POLLINATIONS_CHAT = "https://text.pollinations.ai/openai/chat/completions"
@@ -369,7 +371,7 @@ internal class CloudLlmRuntime {
             provider: CloudProvider,
             reported: Set<String>? = null,
         ): Set<String> = when (provider) {
-            CloudProvider.DEEPINFRA -> DEEPINFRA_GENERATION_FIELDS
+            CloudProvider.DEEPINFRA, CloudProvider.NANOGPT -> DEEPINFRA_GENERATION_FIELDS
             CloudProvider.OPENROUTER -> reported.orEmpty().intersect(GENERATION_FIELDS)
             CloudProvider.CUSTOM, CloudProvider.HARNESS -> PORTABLE_GENERATION_FIELDS + "tools"
         }
@@ -402,7 +404,7 @@ internal class CloudLlmRuntime {
                                     ?.toSet()
                                     .orEmpty(),
                                 contextLength = when (provider) {
-                                    CloudProvider.OPENROUTER -> model.intFieldOrNull("context_length")
+                                    CloudProvider.OPENROUTER, CloudProvider.NANOGPT -> model.intFieldOrNull("context_length")
                                     CloudProvider.DEEPINFRA -> metadata?.intFieldOrNull("context_length")
                                     CloudProvider.HARNESS -> model.intFieldOrNull("context_length") ?: 128000
                                     CloudProvider.CUSTOM -> null
@@ -433,6 +435,9 @@ internal class CloudLlmRuntime {
                 CloudProvider.OPENROUTER -> model["architecture"]?.takeIf { it is JsonObject }
                     ?.jsonObject?.get("input_modalities")?.takeIf { it is JsonArray }
                     ?.jsonArray?.contains(JsonPrimitive("image")) == true
+                CloudProvider.NANOGPT -> ((model["capabilities"] as? JsonObject)?.get("vision") as? JsonPrimitive)?.booleanOrNull == true ||
+                    (model["architecture"] as? JsonObject)?.get("input_modalities")?.takeIf { it is JsonArray }
+                        ?.jsonArray?.contains(JsonPrimitive("image")) == true
                 CloudProvider.DEEPINFRA -> metadata
                     ?.get("tags")?.takeIf { it is JsonArray }
                     ?.jsonArray?.any { it == JsonPrimitive("vision") || it == JsonPrimitive("vlm") } == true
@@ -446,6 +451,11 @@ internal class CloudLlmRuntime {
                     val pricing = model["pricing"]?.takeIf { it is JsonObject }?.jsonObject
                     (pricing?.doubleFieldOrNull("prompt")?.let { it * 1_000_000 }) to
                         (pricing?.doubleFieldOrNull("completion")?.let { it * 1_000_000 })
+                }
+                CloudProvider.NANOGPT -> {
+                    // NanoGPT reports per-million prices already.
+                    val pricing = model["pricing"]?.takeIf { it is JsonObject }?.jsonObject
+                    pricing?.doubleFieldOrNull("prompt") to pricing?.doubleFieldOrNull("completion")
                 }
                 CloudProvider.DEEPINFRA -> {
                     val pricing = metadata?.get("pricing")?.takeIf { it is JsonObject }?.jsonObject
@@ -461,6 +471,7 @@ internal class CloudLlmRuntime {
                     ?.jsonObject?.get("output_modalities")?.takeIf { it is JsonArray }?.jsonArray
                 outputs?.size == 1 && outputs[0] == JsonPrimitive("text")
             }
+            CloudProvider.NANOGPT -> (model["available"] as? JsonPrimitive)?.booleanOrNull != false
             CloudProvider.DEEPINFRA -> model["metadata"]?.takeIf { it is JsonObject }
                 ?.jsonObject?.get("tags")?.takeIf { it is JsonArray }
                 ?.jsonArray?.contains(JsonPrimitive("chat")) == true
@@ -538,6 +549,9 @@ internal class CloudLlmRuntime {
                             buildJsonObject { put("effort", if (thinking) "medium" else "none") },
                         )
                     }
+                    CloudProvider.NANOGPT ->
+                        // Reasoning effort is model-validated on NanoGPT; only send it when thinking is requested.
+                        if (thinking) put("reasoning_effort", "medium")
                     CloudProvider.CUSTOM, CloudProvider.HARNESS -> {
                         // Strict OpenAI-compatible providers reject "none" on models without that effort level,
                         // so reasoning_effort is only sent when thinking is requested; disable stays via chat_template_kwargs.
@@ -583,6 +597,7 @@ internal class CloudLlmRuntime {
         internal fun chatUrl(config: LlmSessionConfig): String = when (config.cloudProvider) {
             CloudProvider.DEEPINFRA -> DEEPINFRA_CHAT
             CloudProvider.OPENROUTER -> OPENROUTER_CHAT
+            CloudProvider.NANOGPT -> NANOGPT_CHAT
             CloudProvider.CUSTOM -> customChatUrl(config.cloudBaseUrl)
             CloudProvider.HARNESS -> if (config.cloudModel == "openai-fast") POLLINATIONS_CHAT else KILO_CHAT
         }
@@ -590,6 +605,7 @@ internal class CloudLlmRuntime {
         internal fun modelsUrl(config: LlmSessionConfig): String = when (config.cloudProvider) {
             CloudProvider.DEEPINFRA -> DEEPINFRA_MODELS
             CloudProvider.OPENROUTER -> OPENROUTER_MODELS
+            CloudProvider.NANOGPT -> NANOGPT_MODELS
             CloudProvider.CUSTOM -> customModelsUrl(config.cloudBaseUrl)
             CloudProvider.HARNESS -> KILO_MODELS
         }

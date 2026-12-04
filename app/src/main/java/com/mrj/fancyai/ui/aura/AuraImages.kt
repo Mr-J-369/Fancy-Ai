@@ -22,8 +22,10 @@ import com.mrj.fancyai.R
 import com.mrj.fancyai.service.IImageCallback
 import com.mrj.fancyai.service.IImageService
 import com.mrj.fancyai.service.ImageService
+import com.mrj.fancyai.service.llm.CloudProvider
 import com.mrj.fancyai.service.llm.LlmEngineClient
 import com.mrj.fancyai.service.llm.LlmSessionConfig
+import com.mrj.fancyai.ui.settings.CloudSettingsStore
 import com.mrj.fancyai.util.AppLog
 import com.mrj.fancyai.util.decodeImage
 import kotlinx.coroutines.CompletableDeferred
@@ -200,6 +202,12 @@ internal object AuraImages {
                 }
                 is AuraRemoteGenerationConfig -> archive(
                     generateRemoteImage(settings, output, source, denoising, onProgress),
+                )
+                is AuraNanoGptGenerationConfig -> archive(
+                    NanoGptImages.generate(
+                        CloudSettingsStore.cloudApiKey(app, CloudProvider.NANOGPT),
+                        settings, source, output, onProgress,
+                    ),
                 )
             }
         } finally {

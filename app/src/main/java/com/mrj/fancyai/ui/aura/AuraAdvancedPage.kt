@@ -398,7 +398,7 @@ internal fun AuraBackendsPage(state: AuraState, onOpen: (AuraEngine) -> Unit) {
                     if (state.engine == engine) Text(stringResource(R.string.cloud_active),
                         style = MaterialTheme.typography.labelMedium, color = AccentSoft)
                 }
-                Text(stringResource(when (engine) { AuraEngine.LOCAL -> R.string.aura_local_backend_note; AuraEngine.WEBUI -> R.string.aura_remote_backend_note; AuraEngine.LOCAL_DREAM -> R.string.aura_local_dream_note; AuraEngine.LAN -> R.string.aura_lan_note }),
+                Text(stringResource(when (engine) { AuraEngine.LOCAL -> R.string.aura_local_backend_note; AuraEngine.WEBUI -> R.string.aura_remote_backend_note; AuraEngine.LOCAL_DREAM -> R.string.aura_local_dream_note; AuraEngine.LAN -> R.string.aura_lan_note; AuraEngine.NANOGPT -> R.string.aura_nanogpt_backend_note }),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp))
             }

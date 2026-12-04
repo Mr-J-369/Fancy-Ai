@@ -539,7 +539,9 @@ internal class CloudLlmRuntime {
                         )
                     }
                     CloudProvider.CUSTOM, CloudProvider.HARNESS -> {
-                        put("reasoning_effort", if (thinking) "medium" else "none")
+                        // Strict OpenAI-compatible providers reject "none" on models without that effort level,
+                        // so reasoning_effort is only sent when thinking is requested; disable stays via chat_template_kwargs.
+                        if (thinking) put("reasoning_effort", "medium")
                         put("chat_template_kwargs", buildJsonObject { put("enable_thinking", thinking) })
                     }
                 }

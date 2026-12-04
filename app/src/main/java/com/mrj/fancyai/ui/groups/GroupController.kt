@@ -21,6 +21,7 @@ import com.mrj.fancyai.service.llm.MacroBus
 import com.mrj.fancyai.service.llm.SocialPostJson
 import com.mrj.fancyai.service.llm.complete
 import com.mrj.fancyai.service.llm.generatePromptImage
+import com.mrj.fancyai.service.llm.llmErrorResource
 import com.mrj.fancyai.service.memory.CharacterMemory
 import com.mrj.fancyai.ui.characters.CharacterCard
 import com.mrj.fancyai.ui.characters.availableCharacters
@@ -416,7 +417,7 @@ internal class GroupController(
                         saveReply(group, partial.copy(id = UUID.randomUUID().toString()))
                     }
                 }
-                throw failure
+                snackbar.showSnackbar(app.getString(llmErrorResource(failure, R.string.chat_engine_failed)))
             } finally {
                 if (streamingGroupId == group.id) {
                     streamingGroupId = null
@@ -503,13 +504,13 @@ internal class GroupController(
                     )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Throwable) {
+                } catch (failure: Throwable) {
                     if (streamingGroupId == group.id) {
                         streamingMessage?.takeIf { it.text.isNotBlank() }?.let { partial ->
                             saveReply(group, partial.copy(id = UUID.randomUUID().toString()))
                         }
                     }
-                    snackbar.showSnackbar(app.getString(R.string.chat_engine_failed))
+                    snackbar.showSnackbar(app.getString(llmErrorResource(failure, R.string.chat_engine_failed)))
                 } finally {
                     if (streamingGroupId == group.id) {
                         streamingGroupId = null
@@ -583,8 +584,8 @@ internal class GroupController(
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Throwable) {
-                    snackbar.showSnackbar(app.getString(R.string.aura_generation_failed))
+                } catch (failure: Throwable) {
+                    snackbar.showSnackbar(app.getString(llmErrorResource(failure, R.string.aura_generation_failed)))
                 } finally {
                     generationJob = null
                     generating = false

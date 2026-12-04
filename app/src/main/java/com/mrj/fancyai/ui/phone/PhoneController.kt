@@ -20,6 +20,7 @@ import com.mrj.fancyai.service.llm.LlmExchange
 import com.mrj.fancyai.service.llm.LlmRequest
 import com.mrj.fancyai.service.llm.MacroBus
 import com.mrj.fancyai.service.llm.generatePromptImage
+import com.mrj.fancyai.service.llm.llmErrorResource
 import com.mrj.fancyai.service.memory.CharacterMemory
 import com.mrj.fancyai.service.voice.VoiceTtsEngine
 import com.mrj.fancyai.ui.characters.CharacterCard
@@ -251,6 +252,9 @@ internal class PhoneController(
             runConversation(run, activeSession)
         } catch (cancelled: CancellationException) {
             if (currentCoroutineContext()[Job]?.isActive != false) throw cancelled
+        } catch (failure: Exception) {
+            com.mrj.fancyai.util.AppLog.write(android.util.Log.ERROR, "Phone", "Call failed", failure)
+            error.intValue = llmErrorResource(failure, R.string.chat_engine_failed)
         } finally {
             finishCall(run, history, turns, session, historySaved)
         }
@@ -359,6 +363,9 @@ internal class PhoneController(
             completed = true
         } catch (cancelled: CancellationException) {
             if (currentCoroutineContext()[Job]?.isActive == false) throw cancelled
+        } catch (failure: Exception) {
+            com.mrj.fancyai.util.AppLog.write(android.util.Log.ERROR, "Phone", "Reply generation failed", failure)
+            error.intValue = llmErrorResource(failure, R.string.chat_engine_failed)
         } finally {
             if (reply.isNotBlank()) {
                 session.exchanges += LlmExchange(assistantTurn.input, session.macros.text(reply.toString()))

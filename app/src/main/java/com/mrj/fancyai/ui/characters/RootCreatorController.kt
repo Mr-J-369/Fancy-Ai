@@ -15,10 +15,12 @@ import com.mrj.fancyai.service.llm.MacroBus
 import com.mrj.fancyai.service.llm.SocialPostJson
 import com.mrj.fancyai.service.llm.complete
 import com.mrj.fancyai.service.llm.generatePromptImage
+import com.mrj.fancyai.service.llm.llmErrorResource
 import com.mrj.fancyai.ui.settings.LlmSettingsStore
 import com.mrj.fancyai.ui.settings.appSettings
 import com.mrj.fancyai.ui.settings.runtime
 import com.mrj.fancyai.ui.settings.sessionConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -118,6 +120,11 @@ internal class RootCreatorController(private val context: Context) {
                 if (run == generationRun) hasDraft = true
             }
             run == generationRun
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            if (run == generationRun) error = llmErrorResource(failure, R.string.chat_engine_failed)
+            false
         } finally {
             if (run == generationRun) {
                 generationJob = null

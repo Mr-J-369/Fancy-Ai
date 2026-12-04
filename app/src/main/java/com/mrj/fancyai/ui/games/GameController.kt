@@ -197,7 +197,15 @@ internal class GameController(
         val request = LlmRequest(settings.appSettings().sessionConfig(systemInstruction = compiled.systemInstruction, history = if (compiled.imageRequested) emptyList() else history), compiled.input)
         active = true
         preparing = false
-        val text = streamReply(activeRuntime, request, settings, turn, compiled.imageRequested)
+        val text = try {
+            streamReply(activeRuntime, request, settings, turn, compiled.imageRequested)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            feedback(llmErrorResource(failure, R.string.chat_engine_failed))
+            messages = messages.filterNot { it.id == turn.assistantId && it.text.isBlank() }
+            return
+        }
         history = (history + LlmExchange(compiled.input, turn.bus.text(text))).takeLast(settings.memory.historyLimit.coerceAtLeast(0))
         val turnIndex = completedTurns++
         memory.collect(

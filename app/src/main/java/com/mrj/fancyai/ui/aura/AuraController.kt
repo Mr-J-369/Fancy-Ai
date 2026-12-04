@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
+import android.os.DeadObjectException
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -394,7 +395,12 @@ internal class AuraController(
     fun unloadModel() {
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { service?.unloadModels() }
+                withContext(Dispatchers.IO) {
+                    try {
+                        service?.unloadModels()
+                    } catch (_: DeadObjectException) {
+                    }
+                }
                 state = state.copy(operation = app.getString(R.string.aura_model_unloaded))
                 delay(1600.milliseconds)
                 if (state.operation == app.getString(R.string.aura_model_unloaded)) operation(null)
